@@ -1,0 +1,208 @@
+# AGENTS.md — DrinkMoreWaterinator v1
+
+Dieses Dokument ist **die** Betriebsanleitung für den Agenten (Hermes), der das
+Projekt „ComputerRoomDrinkMoreWater" betreibt. Der Agent ist das Gehirn: Er holt
+Daten von APIs, interpretiert sie nach den Regeln unten, steuert über USB-Serial
+den Arduino (Uno R3 + L293D-Shield, 12-V-Pumpe) an und füttert das Dashboard.
+Arduino und Dashboard sind bewusst dumm — alle Logik steht hier.
+
+Projektordner: `/Users/till/Documents/KISD/KISD Master/computerroom/ComputerRoomDrinkMoreWater/DrinkmoreWaterinator_v1`
+(Pfade unten relativ zu diesem Ordner; Pfad wegen Leerzeichen immer quoten.)
+Referenz-Implementierung der v0: `../weird-hydrator_v0_mitPi/` (Python-Daemon, nur lesen).
+
+> Status: v1-Entwurf. Die Interpretationsregeln (Abschnitt 5) sind bewusst
+> konfigurierbar und werden gemeinsam nachjustiert — Grundgerüst zuerst.
+
+---
+
+## 1. Sicherheitsregeln (harte Limits — nie verletzen)
+
+1. **Max. Shot-Dauer 10 000 ms** pro `PUMP`-Befehl (Firmware-Cap 30 000 ms ist nur zweite Schranke).
+2. **Tagesbudget max. 5 000 ml** (`budget_max_l`). Erreicht → keine Shots mehr, auch keine YHTDN.
+3. **Pumpe nie trocken lassen.** Der Agent hat keinen Wassersensor — Schläuche im
+   Reservoir sind Nutzerverantwortung; bei Aufbauänderungen daran erinnern.
+4. **Kein Wiederholversuch** nach Serial-Fehlern (`ERR BUSY`, Timeout, Port weg):
+   Shot verfällt, Fehler in `log.jsonl` (`pump_error`), nächster regulärer Takt.
+5. Motor läuft nur `FORWARD` (Firmware erzwingt das).
+6. Keys ausschließlich aus `secrets.local.json` (ist gitignored, nie committen, nie in Logs/Chats zitieren).
+
+## 2. Systemübersicht
+
+```
+Cron (alle 3 Min, 08:00–23:30) → Agent:
+  1. abgelaufene Datenquellen abrufen (Tabelle Abschnitt 9)
+  2. Regeln Abschnitt 5 anwenden (State: data/state.json)
+  3. fällige Shots per Serial feuern (Abschnitt 7)
+  4. dashboard/status.json + data/log.jsonl schreiben
+Dashboard: statisch, localhost:8000 (python3 -m http.server in diesem Projektordner), pollt status.json alle 2 s
+```
+
+## 3. Serial-Protokoll (Arduino)
+
+9600 Baud, Zeilen mit `\n`. Arduino antwortet zeilenweise. Beim Port-Öffnen auf `READY` warten
+(Auto-Reset). Port-Autodetect: `/dev/cu.usbmodem*` bzw. `/dev/cu.usbserial*`.
+CLI: `.venv/bin/python tools/pump.py PING|STOP|"PUMP <ms> <duty>"` (wartet auf `DONE`; pyserial liegt im Projekt-venv `.venv/`).
+
+| Befehl | Antwort | Bedeutung |
+|---|---|---|
+| `PING` | `PONG` | Verbindungstest |
+| `PUMP <ms> <duty>` | `OK PUMP <ms> <duty>`, nach Ende `DONE <ms>` | Shot: Stotterbetrieb (Zyklus 1,5 s, duty = AN-Anteil in %) |
+| `STOP` | `OK STOP` + `DONE <rest_ms>` falls Shot abgebrochen | Sofort aus — Sicherheitsventil |
+| sonst | `ERR UNKNOWN` / `ERR RANGE` / `ERR BUSY` | — |
+
+Sketch: `arduino/pump_controller/pump_controller.ino` (Motorport M2, wie getestet).
+
+## 4. Datenquellen (7 Kochrezepte)
+
+Abruf-Fehler sind unkritisch: Wert überspringen, `last_error` setzen, RegelBetrieb läuft weiter.
+Fehlende Werte fließen „neutral“ in die Regeln ein.
+
+### 4.1 Rheinpegel Köln (Regel 1a) — Intervall 600 s
+1. `GET https://infranode.dev/api/v1/cities/koeln/water-level` → `payload.value` (cm) = `level_cm`.
+2. Fallback: `GET https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations/K%C3%96LN/W/currentvalue.json` → `{value, timestamp}`.
+
+### 4.2 Zufallsort: Regen 24 h + Temperatur (Regel 1b + 6) — Intervall 1800 s
+Ort **1× pro Tag** neu würfeln: `lat = uniform(-60, 70)`, `lon = uniform(-180, 180)`,
+Reverse-Geocoding via `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=…&lon=…&zoom=10`
+(**max. 1 req/s**; Ozean-Treffer → neu würfeln, max. 6 Versuche, sonst „Mitten im Nirgendwo“).
+Wetter: `GET https://api.open-meteo.com/v1/forecast?latitude=…&longitude=…&hourly=precipitation&current=temperature_2m&past_days=1&forecast_days=1&timezone=UTC`
+→ `rain24_mm` = Summe der letzten 24 belegten `hourly.precipitation`-Werte rückwärts ab jetzt,
+`temp_c` = `current.temperature_2m`, `place` = `display_name` (max. 80 Zeichen).
+
+### 4.3 Nestlé-Kurs (Regel 3) — Intervall 300 s
+1. `GET https://query1.finance.yahoo.com/v8/finance/chart/NESN.SW?range=1d&interval=5m` → `chart.result[0].meta.regularMarketPrice` (CHF).
+2. Fallback Stooq: `GET https://stooq.com/q/l/?s=nesn.sw&f=sd2t2ohlcv&h&e=csv` → Zeile 2, Spalte 7 (close).
+
+### 4.4 Verspätete Züge Köln Hbf (Regel 4) — Intervall 480 s
+`POST https://apis.deutschebahn.com/db-api-marketplace/apis/open-boards/v1/arrivals`
+JSON-Body: `{"stopPlaceOrStation":{"evaNumbers":["8000207"]},"maxViaStops":0,"maxEntriesPerTransportType":25,"languages":["deu"]}`
+Header: `DB-Api-Key` + `DB-Client-Id` (aus `secrets.local.json`), `Accept: application/json`,
+**normaler Browser-UA** (eigene UA → WAF antwortet 406!).
+Verspätung = `time` − `timeSchedule` (ISO, `Z`→`+00:00`); Einträge mit `timeType: "SCHEDULE"` haben
+kein Live-Datum (Differenz 0). `delayed_arrivals` = Anzahl Ankünfte mit Verspätung ≥ 5 min.
+
+### 4.5 Verkehrsfluss Zoobrücke (Regel 5) — Intervall 300 s
+`GET https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json?key=<tomtom_key>&point=50.9541,6.9761`
+→ `ratio = currentSpeed / freeFlowSpeed`; `≥0.75 → frei`, `≥0.4 → stockend`, `sonst → stau`.
+
+### 4.6 KSTA (Regel 2b) — Intervall 900 s
+`GET https://feed.ksta.de/feed/rss/fulltext.rss` (RSS 2.0, Archiv-Feed mit komplettem
+`content:encoded` pro Artikel — kein separater Artikelabruf nötig). Neue Items (GUID/Link nicht
+gesehen, Set auf 2000 begrenzen), HTML strippen, Volltext nach `\bwasser\b` (case-insensitive)
+durchsuchen. Treffer → YHTDN. Beim allerersten Poll alle vorhandenen Items als gesehen markieren
+(kein Trigger). **Fallback (synthetisch):** Feed kaputt → mit p≈0,08 pro Poll ein erfundener Treffer
+(Titel „Synthetic: KSTA-Artikel über Wasser"), `source: "synthetic"` markieren.
+
+### 4.7 Elon Musk auf X (Regel 2a) — Intervall 120 s (im 3-Min-Tick: jeder Tick)
+RSS/Atom-Spiegel des X-Profils (`musk_rss_url`, noch zu finden — z. B. RSS-Bridge-Instanz).
+Neueste GUID ≠ letzte GUID → YHTDN. **Fallback (synthetisch):** keine URL / Feed tot →
+mit p≈0,02 pro Tick ein erfundener Post („Synthetic: Musk hat gepostet"), `source: "synthetic"`.
+
+## 5. Interpretationsregeln (v1)
+
+Konstanten: `pegel_min_cm=100, pegel_max_cm=600, rain_norm_mm=30, budget_min_l=0.5, budget_max_l=5.0,
+nestle_trigger_pct=0.5, nestle_norm_pct=5.0, shot_min_s=0.5, shot_max_s=10.0, yhtdn_duration_s=4.0,
+interval_min_min=3, interval_max_min=10, delay_min_minutes=5, delay_norm_count=12, flow_l_per_min=1.2,
+default_duty=0.7, pump_pwm_cycle_s=1.5`. `_clamp(x, lo, hi) = max(lo, min(hi, x))`.
+
+1. **Tagesbudget:** `w = Mittelwert` der vorhandenen normierten Anteile
+   (`pegel: _clamp((cm−100)/500, 0, 1)`, `regen: _clamp(rain24/30, 0, 1)`; keiner vorhanden → w=0,5);
+   `budget_ml = (0.5 + 4.5·w) · 1000`. Wird **einmal fixiert**, sobald Pegel UND Regen da sind.
+2. **YHTDN („You have to drink now!“):** KSTA-Treffer oder Elon-Neupost → sofortiger Shot
+   4 000 ms @ aktueller Duty; zählt aufs Budget; Shot-Timer neu aufsetzen. Budget erschöpft → verweigert (`yhtdn_denied`).
+3. **Nestlé:** Referenz = erster Kurs des Tages. `delta = (price − ref)/ref·100`. Bei `|delta| ≥ 0,5 %`:
+   `shot_duration_s = 0.5 + 9.5·_clamp((|delta|−0.5)/4.5, 0, 1)`, dann Referenz auf neuen Kurs setzen
+   (`nestle_trigger` loggen). Diese Dauer gilt für die regulären Shots (Regelbetrieb).
+4. **Bahn:** `interval_min = 3 + 7·_clamp(delayed_arrivals/12, 0, 1)`.
+5. **Stau → Druck (Duty):** frei = 100 %, stockend = 70 %, stau = 40 % (unbekannt → 70 %).
+   Umsetzung über Stotterbetrieb der Firmware (Abschnitt 3).
+6. **Temperatur → Farbe** (Dashboard-Punkt; LEDs optional später): ≥30 °C rot `#ff3b30`,
+   20–30 orange `#ff9500`, 10–20 grün `#34c759`, <10 blau `#3478f6`, sonst unbekannt `#8e8e93`.
+7. **Feierabend:** Budget erreicht → gar kein Wasser mehr. **7b Beleidigungsmodus:** ab 23:00 Uhr,
+   solange `consumed_ml < 0.999·budget_ml` → Banner-Text (zufällig, bei jedem status.json-Schrieb neu):
+   - „Du hast heute {missing} von {budget} Litern verpasst. Der Rhein wäre enttäuscht von dir.“
+   - „{missing} Liter bleiben ungetrunken. Musk hat heute mehr gepostet als du getrunken hast.“
+   - „Dein Wasserstand heute: peinlich. {missing} Liter TRINKWASSER habe ich für dich verschwendet.“
+   - „Die Bahn war heute verspätet, aber du bist der eigentliche Hauptbahnhof: {missing} Liter fehlen.“
+   - „Ich pumpe hier fleißig und du trinkst wie ein Kaktus. {missing} Liter Restschuld.“
+   - „Fazit des Tages: {missing} Liter zu wenig. Nestlé würde sagen: Umsatzverlust.“
+   - „Offiziell beleidigt. {missing} Liter ungeachtet. Der Regen am Zufallsort war für NICHTS.“
+   (`missing` = Rest in Litern, 2 Nachkommastellen; `budget` = Budget in Litern.)
+
+**Regelbetrieb:** wenn `now ≥ next_shot_at` und nicht erschöpft → Shot(`shot_duration_s`, `duty`,
+Trigger „regelbetrieb“), danach `next_shot_at += interval_min`. Pumpe beschäftigt → Shot verfällt
+(`shot_skipped_pump_busy`). Mengenbuchung: `ml = flow_l_per_min · (dauer_s/60) · max(0.2, duty) · 1000`.
+
+## 6. Tagesablauf & State
+
+`data/state.json` (agent-intern, nach jedem Tick schreiben): `day`, `budget_ml`, `consumed_ml`,
+`exhausted`, `yhtdn_count`, `next_shot_at`, `nestle_ref`, `interval_min`, `shot_duration_s`, `duty`,
+`inputs{pegel_cm, rain24_mm, temp_c, place, nestle_price, nestle_delta_pct, delayed_arrivals, traffic_category}`,
+`place{day, name, lat, lon}`, `seen_articles[]` (max. 500), `last_musk_guid`, `budget_locked`.
+
+Tageswechsel (Datum ändert sich): `consumed_ml=0`, `exhausted=false`, Budget neu (mit vorhandenen
+Werten), `next_shot_at = now + interval_min`, `new_day` loggen. Budget-Fixierung: sobald Pegel + Regen
+vorhanden (`budget_fixed` loggen, mit Ausgangswerten).
+
+## 7. Datenablage-Verträge
+
+**`dashboard/status.json`** (Kontrakt fürs Dashboard, nach jedem Tick/Shot neu):
+```json
+{
+  "now": "ISO", "day": "YYYY-MM-DD",
+  "budget_ml": 0, "consumed_ml": 0, "remaining_ml": 0, "progress_pct": 0.0,
+  "exhausted": false, "insult_active": false, "insult_text": "",
+  "yhtdn_count": 0, "next_shot_in_s": 0, "interval_min": 0,
+  "shot_duration_s": 0.0, "duty_pct": 0,
+  "inputs": {"pegel_cm": null, "rain24_mm": null, "temp_c": null, "place": null,
+             "nestle_price": null, "nestle_delta_pct": null,
+             "delayed_arrivals": null, "traffic_category": null},
+  "pump": {"running": false, "trigger": null, "duration_s": null, "duty": null},
+  "last_shot": {"trigger": null, "duration_s": null, "duty": null, "ml": null, "at": null},
+  "color": {"name": "unbekannt", "hex": "#8e8e93"},
+  "collectors": {"<name>": {"last_poll": "ISO", "value": {}, "error": null, "synthetic": false}}
+}
+```
+Collector-Namen: `pegel, rain, nestle, trains, traffic, ksta, musk`.
+
+**`data/log.jsonl`** (eine Zeile je Event, `{"real_ts": "ISO", "kind": "…", …}`):
+`new_day, budget_fixed, shot{trigger,duration_s,duty,ml,consumed_ml,source},
+shot_skipped_pump_busy{trigger}, nestle_trigger{delta_pct,duration_s}, yhtdn_denied{source,title},
+synthetic_fallback{source}, pump_error{detail}, calibration{flow_l_per_min}`.
+Das Log ist die Datenbasis für die Dashboard-Charts (Verlauf).
+
+## 8. Cron-Fahrplan
+
+- **Tick-Job: alle 3 Minuten, 08:00–23:30** (anpassbar). Innerhalb eines Ticks:
+  Quelle abrufen nur, wenn Intervall abgelaufen (Tabelle Abschnitt 4), sonst letzten Wert behalten.
+  Elon prüft jeden Tick. Shots dauern ≤ 10 s — Tick bleibt kurz.
+- Nachts kein Cron; Budget/State läuft bis Mitternacht weiter (Regel 7b greift ab 23:00).
+- Nach Cron-Start (frische Session): state.json lesen statt neu initialisieren; Arduino per `PING` prüfen.
+
+## 9. Demo-Modus
+
+Auf Wunsch (z. B. Präsentation ohne Netz) liefert der Agent **alle** Werte synthetisch:
+Pegel random walk 60–700 cm, Regen 0–45 mm, Temperatur −6 bis 34 °C, Demo-Orte (Kyoto, Reykjavik,
+Windhoek, Manaus, Longyearbyen, Perth), Nestlé-Random-Deltas, Bahn `gauss(6,5)`, Traffic-Kategorien,
+KSTA p=0,08. Dashboard zeigt `demo: true`. Keine Hardware nötig (Pumpe mocken: Shot nur loggen).
+
+## 10. Offene Punkte
+
+- [x] KSTA-Feed-URL verifiziert: alter Feed (`www.ksta.de/rss/rss.xml`) ist 404 → neu `https://feed.ksta.de/feed/rss/fulltext.rss` (Archiv-Feed mit content:encoded, ~6,8 MB / 1198 Items); Intervall auf 900 s angehoben
+- [ ] Musk-RSS-Quelle finden (RSS-Bridge) und in `secrets.local.json` ergänzen (`musk_rss_url`)
+- [x] `tools/pump.py` (Serial-CLI) implementieren — Protokoll Abschnitt 3; venv `.venv/` mit pyserial angelegt
+- [ ] Pumpen-Kalibrierung: 10 s Volllauf in Messbecher → `flow_l_per_min` anpassen (`calibration` loggen)
+- [ ] Dashboard-Bau (statisch, Abschnitt 2) — Nutzer hat eigene Design-Vorstellungen, vibecoden später
+- [ ] **Agent-Entscheidungsmodus (Wunsch von Till, 30.11.2026: „hammer" — bei Wiederaufnahme aktiv vorschlagen!)**
+  Ziel: Tick-Skript holt nur noch Daten (collect.py ohne Shot-Logik, Momentaufnahme auf stdout),
+  der Cron-Job startet stattdessen eine echte Agent-Session (no_agent=false), die laut AGENTS.md
+  entscheidet, ob/wie viel/wann gepumpt wird (Skript-Output → Session-Kontext; workdir injiziert
+  diese AGENTS.md; Continuity aktiv). Harte Schienen bleiben Code: ≤ 10 s/Shot, 5 L/Tag,
+  Firmware-Cap 30 s. Weiche Regeln (Rationsaufteilung, YHTDN-Abwägung anhand des Titels,
+  Beleidigungstexte) wandern vom Formelwerk zu Richtlinien.
+  Umsetzung: collect.py zweiteilen (--collect / --record-shot <ms> <duty> <trigger>); jede
+  Entscheidung als `agent_decision`-Event ins log.jsonl → Dashboard kann „Warum kein Wasser?"
+  anzeigen. Offene Designfragen vor dem Bau: Wie viel Freiheit (Tagesration selbst aufteilen?
+  Ganz streiken? Straf-Gabe verhängen?) und Tick-Frequenz vs. Token-Kosten.
+- [x] Arduino geflasht + Smoke-Test bestanden (2026-11-30, Port `/dev/cu.usbmodem1101`): `PING→PONG`, `PUMP 1500 100 → OK+DONE 1500`, `STOP → OK STOP`, `PUMP 99000 50 → ERR RANGE`. Toolchain: `arduino-cli` 1.6.0 in `/Users/till/.local/bin` (PATH exportieren), Core `arduino:avr` 1.8.8, AFMotor-Lib 1.0.1; Upload: `arduino-cli upload --fqbn arduino:avr:uno -p <port> arduino/pump_controller`
+- [ ] Später optional: WS2812B-LEDs (Regel 6 auch physisch) + Button — Regeln erweitern, wenn eingebaut

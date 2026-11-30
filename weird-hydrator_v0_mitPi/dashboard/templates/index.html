@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>WEIRD HYDRATOR</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0e1116; --card:#1a1f29; --txt:#e8eaed; --dim:#8b93a1; --acc:#4fc3f7; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--txt); font-family: -apple-system, "Segoe UI", sans-serif;
+         padding: 16px; }
+  h1 { font-size: 18px; letter-spacing: 3px; color: var(--acc); margin-bottom: 4px; }
+  .sub { color: var(--dim); font-size: 12px; margin-bottom: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  .card { background: var(--card); border-radius: 12px; padding: 12px 14px; }
+  .card h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim);
+             margin-bottom: 6px; }
+  .big { font-size: 22px; font-weight: 600; }
+  .small { font-size: 12px; color: var(--dim); }
+  .bar { height: 14px; background: #2a3140; border-radius: 7px; overflow: hidden; margin: 8px 0; }
+  .bar > div { height: 100%; background: linear-gradient(90deg,#4fc3f7,#81d4fa); width: 0%;
+               transition: width .6s; }
+  .pump { font-size: 40px; text-align: center; min-height: 52px; }
+  .pump.on { animation: shake .3s infinite; }
+  @keyframes shake { 0%{transform:translateY(0)} 50%{transform:translateY(-4px)} 100%{transform:translateY(0)} }
+  .banner { background: #7b1f1f; padding: 12px; border-radius: 12px; margin-bottom: 10px;
+            display: none; font-weight: 600; }
+  .banner.show { display: block; }
+  .banner.done { background: #1f5c33; }
+  .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px; }
+  .err { color: #ff8a80; font-size: 11px; }
+  .tag { display:inline-block; background:#2a3140; border-radius:6px; padding:1px 6px;
+         font-size:11px; margin-left:6px; }
+</style>
+</head>
+<body>
+  <h1>WEIRD HYDRATOR</h1>
+  <div class="sub" id="clock">–</div>
+
+  <div class="banner" id="insult"></div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Tagesbudget (Rhein + Regen)</h3>
+      <div class="big"><span id="consumed">0</span> / <span id="budget">0</span> L</div>
+      <div class="bar"><div id="prog"></div></div>
+      <div class="small" id="budgetsrc">–</div>
+    </div>
+
+    <div class="card">
+      <h3>Pumpe</h3>
+      <div class="pump" id="pump">💧</div>
+      <div class="small" id="pumpinfo">aus</div>
+    </div>
+
+    <div class="card">
+      <h3>Nächster regulärer Shot</h3>
+      <div class="big"><span id="nextshot">–</span> s</div>
+      <div class="small">Intervall: <span id="interval">–</span> min ·
+        Dauer: <span id="dur">–</span> s @ <span id="duty">–</span> %</div>
+    </div>
+
+    <div class="card">
+      <h3>Rheinpegel Köln (WSV)</h3>
+      <div class="big"><span id="pegel">–</span> cm</div>
+      <div class="small" id="pegelmeta">–</div>
+    </div>
+
+    <div class="card">
+      <h3>Regen am Zufallsort (24h)</h3>
+      <div class="big"><span id="rain">–</span> mm</div>
+      <div class="small" id="place">–</div>
+    </div>
+
+    <div class="card">
+      <h3>Temperatur am Zufallsort → LEDs</h3>
+      <div class="big"><span id="temp">–</span> °C <span class="dot" id="leddot"></span> <span id="ledname"></span></div>
+    </div>
+
+    <div class="card">
+      <h3>Nestlé-Kurs</h3>
+      <div class="big"><span id="nestle">–</span> CHF</div>
+      <div class="small">Δ seit letzter Auslösung: <span id="nestledelta">–</span> %</div>
+    </div>
+
+    <div class="card">
+      <h3>Verspätete Züge Köln Hbf</h3>
+      <div class="big"><span id="delays">–</span></div>
+      <div class="small">→ Intervall <span id="delaysmap">–</span> min</div>
+    </div>
+
+    <div class="card">
+      <h3>Zoobrücke</h3>
+      <div class="big" id="traffic">–</div>
+      <div class="small">→ Druck <span id="trafficmap">–</span> %</div>
+    </div>
+
+    <div class="card">
+      <h3>„You have to drink now!“</h3>
+      <div class="big"><span id="yhtdn">0</span> ×</div>
+      <div class="small">Elon: <span id="musk">–</span> · KSTA: <span id="ksta">–</span></div>
+    </div>
+  </div>
+
+<script>
+function get(id) { return document.getElementById(id); }
+function esc(s) { return s == null ? "–" : String(s); }
+
+async function tick() {
+  try {
+    const s = await (await fetch("/api/status")).json();
+    const e = s.engine, i = e.inputs || {};
+
+    get("clock").textContent = "virtuelle Zeit: " + s.now + " · Tag " + (e.day || "–");
+
+    // Banner
+    const b = get("insult");
+    if (e.exhausted) { b.className = "banner done show";
+      b.textContent = "Tagesbudget erreicht. Wasser-Feierabend bis Mitternacht. Wasserlos ist der Lohn.";
+    } else if (e.insult_active) {
+      const t = await (await fetch("/api/insult")).json();
+      b.className = "banner show"; b.textContent = t.text;
+    } else { b.className = "banner"; }
+
+    get("consumed").textContent = (e.consumed_ml / 1000).toFixed(2);
+    get("budget").textContent = (e.budget_ml / 1000).toFixed(2);
+    get("prog").style.width = Math.min(100, e.progress_pct) + "%";
+    get("budgetsrc").textContent = i.place ? ("Zufallsort: " + i.place) : "–";
+
+    // Pumpe
+    const p = s.pump || {};
+    const pe = get("pump");
+    pe.classList.toggle("on", !!p.running);
+    pe.textContent = p.running ? "💦" : "💧";
+    get("pumpinfo").textContent = p.running
+      ? `läuft: ${p.duration_s}s @ ${Math.round((p.duty||0)*100)}% (${p.trigger})`
+      : (e.last_shot ? `letzter Shot: ${e.last_shot.ml} ml (${e.last_shot.trigger})` : "aus");
+
+    get("nextshot").textContent = e.next_shot_in_s ?? "–";
+    get("interval").textContent = e.interval_min;
+    get("dur").textContent = e.shot_duration_s;
+    get("duty").textContent = e.duty_pct;
+
+    get("pegel").textContent = i.pegel_cm != null ? i.pegel_cm : "–";
+    get("pegelmeta").textContent = "budget-faktorquelle #1";
+
+    get("rain").textContent = i.rain24_mm != null ? i.rain24_mm : "–";
+    get("place").textContent = i.place || "–";
+
+    get("temp").textContent = i.temp_c != null ? i.temp_c : "–";
+    const led = s.leds || {};
+    get("leddot").style.background = led.hex || "#8e8e93";
+    get("ledname").textContent = led.name || "";
+
+    get("nestle").textContent = i.nestle_price != null ? i.nestle_price : "–";
+    get("nestledelta").textContent = i.nestle_delta_pct != null ? i.nestle_delta_pct : "–";
+
+    get("delays").textContent = i.delayed_arrivals != null ? i.delayed_arrivals : "–";
+    get("delaysmap").textContent = e.interval_min;
+
+    get("traffic").textContent = i.traffic_category || "–";
+    get("trafficmap").textContent = e.duty_pct;
+
+    get("yhtdn").textContent = e.yhtdn_count;
+    const kstaC = s.collectors.ksta, muskC = s.collectors.musk;
+    const kstaVal = kstaC && kstaC.value;
+    get("ksta").textContent = kstaVal
+      ? (kstaVal.hit ? ("TREFFER: " + (kstaVal.hit_article?.title || "")) : "sucht…")
+      : "–";
+    const muskVal = muskC && muskC.value;
+    get("musk").textContent = muskVal ? (muskVal.enabled ? "wacht" : "offline (keine Quelle)") : "–";
+
+    // Fehler anzeigen
+    for (const [name, c] of Object.entries(s.collectors || {})) {
+      if (c.error) console.warn(name, c.error);
+    }
+  } catch (err) { console.error(err); }
+}
+tick();
+setInterval(tick, 2000);
+</script>
+</body>
+</html>

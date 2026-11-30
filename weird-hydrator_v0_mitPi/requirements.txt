@@ -1,0 +1,7 @@
+flask>=2.2
+requests>=2.31
+
+# Nur für den Raspberry Pi (später, nicht auf dem Mac):
+# gpiozero>=2.0
+# rpi-ws281x
+pyserial
