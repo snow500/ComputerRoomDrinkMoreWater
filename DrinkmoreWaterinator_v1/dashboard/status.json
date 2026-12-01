@@ -1,38 +1,38 @@
 {
- "now": "2026-12-01T15:21:26",
+ "now": "2026-12-01T15:32:01",
  "day": "2026-12-01",
  "demo": false,
  "budget_ml": 990,
- "consumed_ml": 207,
- "remaining_ml": 783,
- "progress_pct": 20.9,
+ "consumed_ml": 254,
+ "remaining_ml": 736,
+ "progress_pct": 25.7,
  "exhausted": false,
  "insult_active": false,
  "insult_text": "",
  "yhtdn_count": 2,
- "next_shot_in_s": 203.0,
+ "next_shot_in_s": 345.6,
  "interval_min": 10,
  "shot_duration_s": 2.35,
  "duty_pct": 100,
  "inputs": {
-  "pegel_cm": 209.0,
+  "pegel_cm": 208.0,
   "rain24_mm": 0.0,
   "temp_c": 36.3,
   "place": "Windhoek, Namibia",
-  "nestle_price": 86.34,
-  "nestle_delta_pct": 0.174,
-  "delayed_arrivals": 19,
+  "nestle_price": 86.5,
+  "nestle_delta_pct": 0.36,
+  "delayed_arrivals": 17,
   "traffic_category": "frei"
  },
  "pump": {
   "running": false
  },
  "last_shot": {
-  "trigger": "you-have-to-drink-now",
-  "duration_s": 4.0,
+  "trigger": "regelbetrieb",
+  "duration_s": 2.35,
   "duty": 1.0,
-  "ml": 80,
-  "at": "2026-12-01T15:14:50"
+  "ml": 47,
+  "at": "2026-12-01T15:27:47"
  },
  "color": {
   "name": "rot",
@@ -40,16 +40,16 @@
  },
  "collectors": {
   "pegel": {
-   "last_poll": "2026-12-01T15:21:26",
+   "last_poll": "2026-12-01T15:32:01",
    "value": {
-    "level_cm": 209.0,
+    "level_cm": 208.0,
     "source": "infranode"
    },
    "error": null,
    "synthetic": false
   },
   "rain": {
-   "last_poll": "2026-12-01T15:21:26",
+   "last_poll": "2026-12-01T15:32:01",
    "value": {
     "rain24_mm": 0.0,
     "temp_c": 36.3,
@@ -60,25 +60,25 @@
    "synthetic": false
   },
   "nestle": {
-   "last_poll": "2026-12-01T15:21:26",
+   "last_poll": "2026-12-01T15:32:01",
    "value": {
-    "price": 86.34,
+    "price": 86.5,
     "source": "google-finance"
    },
    "error": null,
    "synthetic": false
   },
   "trains": {
-   "last_poll": "2026-12-01T15:21:26",
+   "last_poll": "2026-12-01T15:32:01",
    "value": {
-    "delayed_arrivals": 19,
+    "delayed_arrivals": 17,
     "source": "open-boards"
    },
    "error": null,
    "synthetic": false
   },
   "traffic": {
-   "last_poll": "2026-12-01T15:21:26",
+   "last_poll": "2026-12-01T15:32:01",
    "value": {
     "category": "frei",
     "ratio": 1.0,
@@ -89,11 +89,11 @@
    "synthetic": false
   },
   "ksta": {
-   "last_poll": "2026-12-01T15:21:26",
+   "last_poll": "2026-12-01T15:32:01",
    "value": {
     "hit": false,
-    "new": 5,
-    "checked": 5,
+    "new": 0,
+    "checked": 0,
     "hit_article": null,
     "source": "fulltext.rss"
    },
@@ -101,7 +101,7 @@
    "synthetic": false
   },
   "musk": {
-   "last_poll": "2026-12-01T15:21:26",
+   "last_poll": "2026-12-01T15:32:01",
    "value": {
     "enabled": true,
     "trigger": false,
