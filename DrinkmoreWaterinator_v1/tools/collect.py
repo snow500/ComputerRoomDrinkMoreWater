@@ -6,8 +6,13 @@ regeln (Abschnitt 5) an, feuert fällige Shots über die Serial-CLI (Abschnitt 3
 und schreibt data/state.json, dashboard/status.json und data/log.jsonl
 (Abschnitt 6/7). Der Cron-Job ruft dieses Skript alle 3 Minuten auf.
 
-Usage: .venv/bin/python tools/collect.py [--demo]
+Usage: .venv/bin/python tools/collect.py [--demo]            # Formel-Tick (Regelbetrieb, Abschnitt 5)
+       .venv/bin/python tools/collect.py --collect [--demo]  # Agent-Modus: nur Daten + YHTDN; Snapshot-JSON auf stdout
+       .venv/bin/python tools/collect.py --record-shot <ms> <duty%> <trigger> [begruendung...]
+       .venv/bin/python tools/collect.py --record-decision [begruendung...] [--next-consult-min N]
+       .venv/bin/python tools/collect.py --agent-unavailable [grund...]   (Agent-Modus: AGENTS.md Abschnitt 11)
 """
+import argparse
 import json
 import random
 import re
@@ -41,19 +46,34 @@ INTERVAL_MIN_MIN, INTERVAL_MAX_MIN = 3, 10
 DELAY_MIN_MINUTES, DELAY_NORM_COUNT = 5, 12
 FLOW_L_PER_MIN = 1.2
 DEFAULT_DUTY = 0.7
-DEMO_PLACES = [("Kyoto, Japan", 35.01, 135.77), ("Reykjavik, Island", 64.14, -21.94),
-               ("Windhoek, Namibia", -22.56, 17.08), ("Manaus, Brasilien", -3.12, -60.02),
-               ("Longyearbyen, Spitzbergen", 78.22, 15.65), ("Perth, Australien", -31.95, 115.86)]
+# Agent-Entscheidungsmodus (AGENTS.md Abschnitt 11)
+AGENT_MARKER = ROOT / "agent_mode.on"     # Datei vorhanden → Agent entscheidet, Formelwerk schläft
+SHOT_MIN_MS, SHOT_MAX_MS = 500, 10000     # harte Schiene §11.2 (Firmware-Cap 30000 bleibt zweite Schranke)
+DUTY_MIN_PCT, DUTY_MAX_PCT = 20, 100      # harte Schiene §11.2
+DEMO_PLACES = [("Kyoto, Japan", 35.01, 135.77), ("Reykjavik, Iceland", 64.14, -21.94),
+               ("Windhoek, Namibia", -22.56, 17.08), ("Manaus, Brazil", -3.12, -60.02),
+               ("Longyearbyen, Svalbard", 78.22, 15.65), ("Perth, Australia", -31.95, 115.86)]
 INSULTS = [
-    "Du hast heute {missing} von {budget} Litern verpasst. Der Rhein wäre enttäuscht von dir.",
-    "{missing} Liter bleiben ungetrunken. Musk hat heute mehr gepostet als du getrunken hast.",
-    "Dein Wasserstand heute: peinlich. {missing} Liter TRINKWASSER habe ich für dich verschwendet.",
-    "Die Bahn war heute verspätet, aber du bist der eigentliche Hauptbahnhof: {missing} Liter fehlen.",
-    "Ich pumpe hier fleißig und du trinkst wie ein Kaktus. {missing} Liter Restschuld.",
-    "Fazit des Tages: {missing} Liter zu wenig. Nestlé würde sagen: Umsatzverlust.",
-    "Offiziell beleidigt. {missing} Liter ungeachtet. Der Regen am Zufallsort war für NICHTS.",
+    "You missed {missing} of {budget} liters today. The Rhine would be disappointed in you.",
+    "{missing} liters remain unquenched. Musk posted more today than you drank.",
+    "Your hydration level today: embarrassing. {missing} liters of DRINKING WATER wasted on you.",
+    "The trains ran late today, but you are the actual main station: {missing} liters missing.",
+    "I'm pumping diligently over here and you drink like a cactus. {missing} liters of residual debt.",
+    "Summary of the day: {missing} liters short. Nestlé would call that lost revenue.",
+    "Officially offended. {missing} liters ignored. The rain at the random location was for NOTHING.",
 ]
-COLORS = {"rot": "#ff3b30", "orange": "#ff9500", "grün": "#34c759", "blau": "#3478f6"}
+COLORS = {"red": "#ff3b30", "orange": "#ff9500", "green": "#34c759", "blue": "#3478f6"}
+# Erfundene Intake-Daten (Dashboard-Spaß, AGENTS.md §7): alles pro ml Wassermenge.
+# Mikroplastik bewusst absurd hoch; Kokain/Urinreste natürlich frei erfunden.
+INTAKE_PER_ML = {
+    "microplastic_particles": (3.0, 4.5, 0),      # Partikel — soll hoch sein
+    "calcium_mg": (0.10, 0.14, 1),                # Mineralwasser-Niveau
+    "sodium_mg": (0.010, 0.016, 2),
+    "fluoride_mg": (0.0006, 0.0010, 3),
+    "chlorine_mg": (0.0012, 0.0020, 3),
+    "urine_traces_ppm": (0.0002, 0.0005, 3),      # ppm — winzig, aber nicht null
+    "cocaine_ug": (0.012, 0.025, 1),              # µg — das Köln-Klischee zahlt sich ein
+}
 
 
 def clamp(x, lo, hi):
@@ -107,7 +127,7 @@ def roll_place():
         except Exception:
             pass
         time.sleep(1.1)  # Nominatim: max ~1 req/s
-    return {"name": "Mitten im Nirgendwo", "lat": round(lat, 3), "lon": round(lon, 3)}
+    return {"name": "The Middle of Nowhere", "lat": round(lat, 3), "lon": round(lon, 3)}
 
 
 def fetch_rain(demo, state):
@@ -186,13 +206,14 @@ def fetch_trains(demo, state):
 
 def fetch_traffic(demo, state):
     if demo:
-        cat = random.choice(["frei", "frei", "stockend", "stau"])
+        cat = random.choice(["free", "free", "slow", "gridlock"])
         return {"category": cat, "source": "demo"}
     secrets = json.loads((ROOT / "secrets.local.json").read_text(encoding="utf-8"))
     d = http_json("https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json"
                   f"?key={secrets['tomtom_key']}&point=50.9541,6.9761")["flowSegmentData"]
     ratio = float(d["currentSpeed"]) / max(1.0, float(d["freeFlowSpeed"]))
-    cat = "frei" if ratio >= 0.75 else ("stockend" if ratio >= 0.4 else "stau")
+    # Dashboard ist englisch → Kategorien englisch (deutsche Aliase bleiben lesbar)
+    cat = "free" if ratio >= 0.75 else ("slow" if ratio >= 0.4 else "gridlock")
     return {"category": cat, "ratio": round(ratio, 2), "road": d.get("roadName"),
             "source": "tomtom"}
 
@@ -231,7 +252,7 @@ def strip_html(page):
 def fetch_ksta(demo, state):
     if demo:
         if random.random() < 0.08:
-            return {"hit": True, "checked": 3, "hit_article": "Demo-Artikel über den Rhein-Wasserstand",
+            return {"hit": True, "checked": 3, "hit_article": "Demo article about the Rhine water level",
                     "new": 3, "source": "demo"}
         return {"hit": False, "checked": 3, "new": 3, "source": "demo"}
     xml_text = http("https://feed.ksta.de/feed/rss/fulltext.rss", timeout=60)
@@ -297,14 +318,24 @@ def interval_min_of(delayed):
 
 
 def duty_of(category):
-    return {"stau": 0.4, "stockend": 0.7, "frei": 1.0}.get(category, DEFAULT_DUTY)
+    return {"gridlock": 0.4, "stau": 0.4, "slow": 0.7, "stockend": 0.7,
+            "free": 1.0, "frei": 1.0}.get(category, DEFAULT_DUTY)
 
 
 def color_of(temp_c):
     if temp_c is None:
-        return {"name": "unbekannt", "hex": "#8e8e93"}
-    name = "rot" if temp_c >= 30 else "orange" if temp_c >= 20 else "grün" if temp_c >= 10 else "blau"
+        return {"name": "unknown", "hex": "#8e8e93"}
+    name = "red" if temp_c >= 30 else "orange" if temp_c >= 20 else "green" if temp_c >= 10 else "blue"
     return {"name": name, "hex": COLORS[name]}
+
+
+def intake_of(consumed_ml):
+    """Erfundene Aufnahmewerte, an die ausgegebene Wassermenge gekoppelt (AGENTS.md §7)."""
+    out = {}
+    for key, (lo, hi, digits) in INTAKE_PER_ML.items():
+        val = consumed_ml * random.uniform(lo, hi)
+        out[key] = round(val) if digits == 0 else round(val, digits)
+    return out
 
 
 def est_ml(duration_s, duty):
@@ -319,10 +350,12 @@ def fire_pump(ms, duty):
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=ms / 1000 + 40)
         ok = r.returncode == 0 and "DONE" in r.stdout
         if not ok:
-            print(f"[PUMP-FEHLER] exit={r.returncode}: {r.stdout.strip()} {r.stderr.strip()}")
+            # stderr: --collect muss stdout-rein-JSON bleiben (Snapshot für consult.py)
+            print(f"[PUMP-FEHLER] exit={r.returncode}: {r.stdout.strip()} {r.stderr.strip()}",
+                  file=sys.stderr)
         return ok
     except Exception as exc:
-        print(f"[PUMP-FEHLER] {exc}")
+        print(f"[PUMP-FEHLER] {exc}", file=sys.stderr)
         return False
 
 
@@ -350,8 +383,30 @@ def log(kind, **data):
         f.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
+def parse_args():
+    p = argparse.ArgumentParser(description="DrinkMoreWaterinator-Tick (AGENTS.md Abschnitte 4/5/11)")
+    p.add_argument("--demo", action="store_true", help="Demo-Modus: synthetische Daten, Pumpe gemockt")
+    p.add_argument("--collect", action="store_true",
+                   help="Agent-Modus: nur Daten + YHTDN, kein Regelbetrieb; Snapshot-JSON auf stdout")
+    p.add_argument("--record-shot", nargs="+", dest="record_shot",
+                   help="<ms> <duty_prozent> <trigger> [begruendung...] — Agent-Shot (geclampt)")
+    p.add_argument("--record-decision", nargs="+", dest="record_decision",
+                   help="[begruendung...] — nichts fließt; setzt nächste Konsultation")
+    p.add_argument("--next-consult-min", type=float, default=None, dest="next_consult_min")
+    p.add_argument("--agent-unavailable", nargs="+", dest="agent_unavailable",
+                   help="[grund...] — Agent-Ausfall loggen (kein Wasser bis zur nächsten Konsultation)")
+    return p.parse_args()
+
+
 def main():
-    demo = "--demo" in sys.argv
+    args = parse_args()
+    demo = args.demo
+    if args.record_shot:
+        return record_shot(demo, args.record_shot)
+    if args.record_decision is not None:
+        return record_decision(demo, args.record_decision, args.next_consult_min)
+    if args.agent_unavailable is not None:
+        return agent_unavailable(demo, args.agent_unavailable)
     now = datetime.now()
     state = load_state()
     DATA.mkdir(exist_ok=True)
@@ -375,7 +430,7 @@ def main():
         except Exception as exc:
             meta["error"] = f"{type(exc).__name__}: {exc}"
             values[name] = None
-            print(f"[{name}] Abruf fehlgeschlagen: {meta['error']}")
+            print(f"[{name}] Abruf fehlgeschlagen: {meta['error']}", file=sys.stderr)
         collectors[name] = meta
 
     # ---- Tageswechsel ----
@@ -445,6 +500,11 @@ def main():
         else:
             log("shot_skipped_pump_busy", trigger="you-have-to-drink-now")
 
+    # ---- Agent-Modus: Daten-Tick endet hier — kein Regelbetrieb im Code (§11.1) ----
+    if args.collect:
+        finish_collect(demo, now, state, collectors, values)
+        return
+
     # ---- Regelbetrieb ----
     if state["next_shot_at"] is None:
         state["next_shot_at"] = (now + timedelta_min(state["interval_min"])).isoformat(timespec="seconds")
@@ -454,13 +514,13 @@ def main():
         if demo or fire_pump(int(dur * 1000), round(state["duty"] * 100)):
             ml = est_ml(dur, state["duty"])
             state["consumed_ml"] += ml
-            state["last_shot"] = {"trigger": "regelbetrieb", "duration_s": dur,
+            state["last_shot"] = {"trigger": "regular", "duration_s": dur,
                                   "duty": state["duty"], "ml": ml,
                                   "at": now.isoformat(timespec="seconds")}
-            log("shot", trigger="regelbetrieb", duration_s=dur, duty=state["duty"],
-                ml=ml, consumed_ml=state["consumed_ml"], source="regelbetrieb")
+            log("shot", trigger="regular", duration_s=dur, duty=state["duty"],
+                ml=ml, consumed_ml=state["consumed_ml"], source="regular")
         else:
-            log("shot_skipped_pump_busy", trigger="regelbetrieb")
+            log("shot_skipped_pump_busy", trigger="regular")
         state["next_shot_at"] = (now + timedelta_min(state["interval_min"])).isoformat(timespec="seconds")
 
     # ---- Feierabend / Beleidigung (Regel 7/7b) ----
@@ -474,31 +534,189 @@ def main():
         insult_text = random.choice(INSULTS).format(
             missing=f"{missing:.2f} L", budget=f"{state['budget_ml'] / 1000:.2f} L")
 
-    # ---- Status schreiben ----
+    # ---- Status schreiben (Formel-Modus) ----
+    status = build_status(state, now, demo, collectors, "formel",
+                          insult_active, insult_text, agent_status_block(state, now))
+    STATUS_F.write_text(json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8")
+    STATE_F.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"Tick fertig: {sum(1 for c in collectors.values() if not c['error'])}/7 Quellen ok, "
+          f"Budget {state['budget_ml']} ml, verbraucht {state['consumed_ml']} ml")
+
+
+# ---------------- Agent-Entscheidungsmodus (AGENTS.md Abschnitt 11) ----------------
+
+def agent_status_block(state, now):
+    nca = state.get("next_consult_at")
+    secs = 0.0
+    if nca:
+        try:
+            secs = max(0.0, round((datetime.fromisoformat(nca) - now).total_seconds(), 1))
+        except ValueError:
+            secs = 0.0
+    return {"available": bool(state.get("agent_available", True)),
+            "next_consult_in_s": secs,
+            "next_consult_at": nca,
+            "last_decision": state.get("last_decision")}
+
+
+def build_status(state, now, demo, collectors, mode, insult_active, insult_text, agent):
     remaining = max(0, state["budget_ml"] - state["consumed_ml"])
     nxt = (datetime.fromisoformat(state["next_shot_at"]) - now).total_seconds() \
         if state["next_shot_at"] else None
-    status = {
+    next_shot_in_s = round(nxt, 1) if (mode != "agent" and nxt is not None and nxt > 0) else 0
+    return {
         "now": now.isoformat(timespec="seconds"), "day": state["day"], "demo": demo,
+        "mode": mode,
         "budget_ml": state["budget_ml"], "consumed_ml": state["consumed_ml"],
         "remaining_ml": remaining,
         "progress_pct": round(100 * state["consumed_ml"] / state["budget_ml"], 1) if state["budget_ml"] else 0,
         "exhausted": state["exhausted"], "insult_active": insult_active,
         "insult_text": insult_text, "yhtdn_count": state["yhtdn_count"],
-        "next_shot_in_s": round(nxt, 1) if nxt is not None and nxt > 0 else 0,
+        "next_shot_in_s": next_shot_in_s,
         "interval_min": state["interval_min"],
         "shot_duration_s": state["shot_duration_s"],
         "duty_pct": round(state["duty"] * 100),
-        "inputs": i,
+        "inputs": state["inputs"],
         "pump": {"running": False},
         "last_shot": state["last_shot"],
-        "color": color_of(i["temp_c"]),
+        "color": color_of(state["inputs"]["temp_c"]),
+        "intake": intake_of(state["consumed_ml"]),
         "collectors": collectors,
+        "agent": agent,
     }
-    STATUS_F.write_text(json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def save_state(state):
     STATE_F.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"Tick fertig: {sum(1 for c in collectors.values() if not c['error'])}/7 Quellen ok, "
-          f"Budget {state['budget_ml']} ml, verbraucht {state['consumed_ml']} ml")
+
+
+def update_status(**fields):
+    """Record-Befehle: bestehendes status.json selektiv aktualisieren (keine frischen Collectors)."""
+    try:
+        s = json.loads(STATUS_F.read_text(encoding="utf-8")) if STATUS_F.exists() else {}
+    except Exception:
+        s = {}
+    s.update(fields)
+    s.setdefault("mode", "agent")
+    STATUS_F.write_text(json.dumps(s, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def finish_collect(demo, now, state, collectors, values):
+    """Agent-Modus (§11.1): Status schreiben + Momentaufnahme als JSON auf stdout."""
+    if state["consumed_ml"] >= state["budget_ml"]:
+        state["exhausted"] = True
+    state.setdefault("agent_available", True)
+    status = build_status(state, now, demo, collectors, "agent", False, "",
+                          agent_status_block(state, now))
+    STATUS_F.write_text(json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8")
+    save_state(state)
+    yhtdn = []
+    ksta_v = values.get("ksta") or {}
+    if ksta_v.get("hit"):
+        yhtdn.append("ksta: " + str(ksta_v.get("hit_article") or "KSTA-Treffer"))
+    musk_v = values.get("musk") or {}
+    if musk_v.get("trigger"):
+        yhtdn.append("musk: " + str(musk_v.get("latest") or "X-Post"))
+    snapshot = {
+        "was": "Momentaufnahme für die Agent-Konsultation (AGENTS.md §11.1)",
+        "now": status["now"], "day": status["day"], "uhrzeit": now.strftime("%H:%M"),
+        "demo": demo,
+        "budget_ml": state["budget_ml"], "consumed_ml": state["consumed_ml"],
+        "remaining_ml": status["remaining_ml"], "exhausted": state["exhausted"],
+        "yhtdn_heute": state["yhtdn_count"], "yhtdn_dieser_tick": yhtdn,
+        "vorschlaege_formelwerk": {
+            "interval_min": state["interval_min"],
+            "shot_duration_s": state["shot_duration_s"],
+            "duty_pct": round(state["duty"] * 100)},
+        "inputs": state["inputs"],
+        "place": state["place"],
+        "quellen": {k: ({"fehler": c["error"]} if c["error"] else {"wert": c["value"]})
+                    for k, c in collectors.items()},
+        "letzte_entscheidung": state.get("last_decision"),
+    }
+    print(json.dumps(snapshot, ensure_ascii=False))
+
+
+def record_shot(demo, parts):
+    """§11.3: --record-shot <ms> <duty%> <trigger> [begruendung...] — Agent-Shot, geclampt."""
+    if len(parts) < 3:
+        print("Usage: --record-shot <ms> <duty_prozent> <trigger> [begruendung...]", file=sys.stderr)
+        return 2
+    ms = int(float(parts[0]))
+    duty_pct = float(parts[1])
+    trigger = parts[2]
+    begruendung = " ".join(parts[3:]).strip() or "-"
+    now = datetime.now()
+    state = load_state()
+    ms = int(clamp(ms, SHOT_MIN_MS, SHOT_MAX_MS))            # harte Schiene §11.2
+    duty_pct = clamp(duty_pct, DUTY_MIN_PCT, DUTY_MAX_PCT)   # harte Schiene §11.2
+    duty = duty_pct / 100.0
+    if state["day"] != str(now.date()):
+        state.update(day=str(now.date()), consumed_ml=0, exhausted=False, budget_locked=False)
+    action, ml = "shot", None
+    if state["consumed_ml"] >= state["budget_ml"]:
+        action = "shot_verweigert_budget"    # harte Schiene §11.2
+    elif demo or fire_pump(ms, round(duty_pct)):
+        dur = ms / 1000.0
+        ml = est_ml(dur, duty)
+        state["consumed_ml"] += ml
+        state["last_shot"] = {"trigger": f"agent:{trigger}", "duration_s": dur,
+                              "duty": duty, "ml": ml,
+                              "at": now.isoformat(timespec="seconds")}
+        log("shot", trigger=f"agent:{trigger}", duration_s=dur, duty=duty, ml=ml,
+            consumed_ml=state["consumed_ml"], source="agent")
+    else:
+        action = "shot_pump_fehler"          # kein Retry (§1.4)
+    state["last_decision"] = {"action": action, "text": begruendung,
+                              "at": now.isoformat(timespec="seconds")}
+    log("agent_decision", action=action, ms=ms, duty_pct=round(duty_pct), trigger=trigger,
+        begruendung=begruendung, ml=ml)
+    if state["consumed_ml"] >= state["budget_ml"]:
+        state["exhausted"] = True
+    save_state(state)
+    update_status(budget_ml=state["budget_ml"], consumed_ml=state["consumed_ml"],
+                  remaining_ml=max(0, state["budget_ml"] - state["consumed_ml"]),
+                  exhausted=state["exhausted"], last_shot=state["last_shot"],
+                  next_shot_in_s=0, agent=agent_status_block(state, now))
+    print(f"Agent-Shot: {action} — {ms} ms @ {round(duty_pct)} % — {begruendung}")
+    return 0
+
+
+def record_decision(demo, parts, next_consult_min):
+    """§11.3: --record-decision [begruendung...] [--next-consult-min N] — nichts fließt."""
+    begruendung = " ".join(parts).strip() or "-"
+    now = datetime.now()
+    state = load_state()
+    minutes = next_consult_min
+    if minutes is None:
+        minutes = interval_min_of(state["inputs"].get("delayed_arrivals"))
+    minutes = clamp(minutes, 1.0, 240.0)
+    state["next_consult_at"] = (now + timedelta_min(minutes)).isoformat(timespec="seconds")
+    state["agent_available"] = True
+    state["last_decision"] = {"action": "wait", "text": begruendung,
+                              "at": now.isoformat(timespec="seconds")}
+    log("agent_decision", action="wait", begruendung=begruendung,
+        next_consult_min=round(minutes, 1))
+    save_state(state)
+    update_status(agent=agent_status_block(state, now))
+    print(f"Agent-Entscheidung: nichts fließt ({begruendung}) — nächste Konsultation "
+          f"in {round(minutes)} min")
+    return 0
+
+
+def agent_unavailable(demo, parts):
+    """§11.4: Ausfall loggen; kein Wasser bis zur nächsten Konsultation (1 Versuch, kein Retry)."""
+    grund = " ".join(parts).strip() or "unbekannt"
+    now = datetime.now()
+    state = load_state()
+    minutes = random.uniform(INTERVAL_MIN_MIN, INTERVAL_MAX_MIN)
+    state["agent_available"] = False
+    state["next_consult_at"] = (now + timedelta_min(minutes)).isoformat(timespec="seconds")
+    log("agent_unavailable", reason=grund, retry_in_min=round(minutes, 1))
+    save_state(state)
+    update_status(agent=agent_status_block(state, now))
+    print(f"Agent abwesend ({grund}) — nächster Versuch in {round(minutes)} min")
+    return 0
 
 
 def timedelta_min(m):
@@ -507,4 +725,4 @@ def timedelta_min(m):
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

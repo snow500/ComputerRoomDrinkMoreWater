@@ -83,7 +83,8 @@ kein Live-Datum (Differenz 0). `delayed_arrivals` = Anzahl Ankünfte mit Verspä
 
 ### 4.5 Verkehrsfluss Zoobrücke (Regel 5) — Intervall 300 s
 `GET https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json?key=<tomtom_key>&point=50.9541,6.9761`
-→ `ratio = currentSpeed / freeFlowSpeed`; `≥0.75 → frei`, `≥0.4 → stockend`, `sonst → stau`.
+→ `ratio = currentSpeed / freeFlowSpeed`; `≥0.75 → free`, `≥0.4 → slow`, `sonst → gridlock`
+(englische Kategorien — englischsprachiges Dashboard).
 
 ### 4.6 KSTA (Regel 2b) — Intervall 900 s
 `GET https://feed.ksta.de/feed/rss/fulltext.rss` (RSS 2.0, Archiv-Feed mit komplettem
@@ -116,23 +117,24 @@ default_duty=0.7, pump_pwm_cycle_s=1.5`. `_clamp(x, lo, hi) = max(lo, min(hi, x)
    `shot_duration_s = 0.5 + 9.5·_clamp((|delta|−0.5)/4.5, 0, 1)`, dann Referenz auf neuen Kurs setzen
    (`nestle_trigger` loggen). Diese Dauer gilt für die regulären Shots (Regelbetrieb).
 4. **Bahn:** `interval_min = 3 + 7·_clamp(delayed_arrivals/12, 0, 1)`.
-5. **Stau → Druck (Duty):** frei = 100 %, stockend = 70 %, stau = 40 % (unbekannt → 70 %).
+5. **Stau → Druck (Duty):** free = 100 %, slow = 70 %, gridlock = 40 % (unknown → 70 %).
    Umsetzung über Stotterbetrieb der Firmware (Abschnitt 3).
 6. **Temperatur → Farbe** (Dashboard-Punkt; LEDs optional später): ≥30 °C rot `#ff3b30`,
    20–30 orange `#ff9500`, 10–20 grün `#34c759`, <10 blau `#3478f6`, sonst unbekannt `#8e8e93`.
 7. **Feierabend:** Budget erreicht → gar kein Wasser mehr. **7b Beleidigungsmodus:** ab 23:00 Uhr,
-   solange `consumed_ml < 0.999·budget_ml` → Banner-Text (zufällig, bei jedem status.json-Schrieb neu):
-   - „Du hast heute {missing} von {budget} Litern verpasst. Der Rhein wäre enttäuscht von dir.“
-   - „{missing} Liter bleiben ungetrunken. Musk hat heute mehr gepostet als du getrunken hast.“
-   - „Dein Wasserstand heute: peinlich. {missing} Liter TRINKWASSER habe ich für dich verschwendet.“
-   - „Die Bahn war heute verspätet, aber du bist der eigentliche Hauptbahnhof: {missing} Liter fehlen.“
-   - „Ich pumpe hier fleißig und du trinkst wie ein Kaktus. {missing} Liter Restschuld.“
-   - „Fazit des Tages: {missing} Liter zu wenig. Nestlé würde sagen: Umsatzverlust.“
-   - „Offiziell beleidigt. {missing} Liter ungeachtet. Der Regen am Zufallsort war für NICHTS.“
+   solange `consumed_ml < 0.999·budget_ml` → Banner-Text (zufällig, bei jedem status.json-Schrieb neu;
+   **Englisch** — Dashboard-Sprache):
+   - “You missed {missing} of {budget} liters today. The Rhine would be disappointed in you.”
+   - “{missing} liters remain unquenched. Musk posted more today than you drank.”
+   - “Your hydration level today: embarrassing. {missing} liters of DRINKING WATER wasted on you.”
+   - “The trains ran late today, but you are the actual main station: {missing} liters missing.”
+   - “I'm pumping diligently over here and you drink like a cactus. {missing} liters of residual debt.”
+   - “Summary of the day: {missing} liters short. Nestlé would call that lost revenue.”
+   - “Officially offended. {missing} liters ignored. The rain at the random location was for NOTHING.”
    (`missing` = Rest in Litern, 2 Nachkommastellen; `budget` = Budget in Litern.)
 
 **Regelbetrieb:** wenn `now ≥ next_shot_at` und nicht erschöpft → Shot(`shot_duration_s`, `duty`,
-Trigger „regelbetrieb“), danach `next_shot_at += interval_min`. Pumpe beschäftigt → Shot verfällt
+Trigger „regular“), danach `next_shot_at += interval_min`. Pumpe beschäftigt → Shot verfällt
 (`shot_skipped_pump_busy`). Mengenbuchung: `ml = flow_l_per_min · (dauer_s/60) · max(0.2, duty) · 1000`.
 
 ## 6. Tagesablauf & State
@@ -152,6 +154,10 @@ vorhanden (`budget_fixed` loggen, mit Ausgangswerten).
 ```json
 {
   "now": "ISO", "day": "YYYY-MM-DD",
+  "mode": "formel | agent",
+  "agent": {"available": true, "next_consult_in_s": 0, "next_consult_at": null,
+            "last_decision": {"action": "shot|wait|shot_verweigert_budget|…",
+                              "text": "Begründung", "at": "ISO"}},
   "budget_ml": 0, "consumed_ml": 0, "remaining_ml": 0, "progress_pct": 0.0,
   "exhausted": false, "insult_active": false, "insult_text": "",
   "yhtdn_count": 0, "next_shot_in_s": 0, "interval_min": 0,
@@ -161,16 +167,25 @@ vorhanden (`budget_fixed` loggen, mit Ausgangswerten).
              "delayed_arrivals": null, "traffic_category": null},
   "pump": {"running": false, "trigger": null, "duration_s": null, "duty": null},
   "last_shot": {"trigger": null, "duration_s": null, "duty": null, "ml": null, "at": null},
-  "color": {"name": "unbekannt", "hex": "#8e8e93"},
+  "color": {"name": "unknown", "hex": "#8e8e93"},
+  "intake": {"microplastic_particles": 0, "calcium_mg": 0.0, "sodium_mg": 0.0,
+             "fluoride_mg": 0.0, "chlorine_mg": 0.0, "urine_traces_ppm": 0.0,
+             "cocaine_ug": 0.0},
   "collectors": {"<name>": {"last_poll": "ISO", "value": {}, "error": null, "synthetic": false}}
 }
 ```
 Collector-Namen: `pegel, rain, nestle, trains, traffic, ksta, musk`.
+**Sprache:** Das Dashboard ist durchgehend englisch — alle in status.json erscheinenden
+Texte (traffic_category: `free/slow/gridlock`, insult_text, last_decision.text, Farbnamen,
+Trigger `regular`) sind daher englisch. Die `intake`-Werte sind **frei erfundene Spaßdaten**,
+an `consumed_ml` gekoppelt (Mikroplastik bewusst hoch; Urinreste/Kokain natürlich erfunden).
 
 **`data/log.jsonl`** (eine Zeile je Event, `{"real_ts": "ISO", "kind": "…", …}`):
 `new_day, budget_fixed, shot{trigger,duration_s,duty,ml,consumed_ml,source},
 shot_skipped_pump_busy{trigger}, nestle_trigger{delta_pct,duration_s}, yhtdn_denied{source,title},
-synthetic_fallback{source}, pump_error{detail}, calibration{flow_l_per_min}`.
+synthetic_fallback{source}, pump_error{detail}, calibration{flow_l_per_min},
+agent_decision{action,ms,duty_pct,trigger,begruendung,next_consult_min,ml},
+agent_unavailable{reason,retry_in_min}`.
 Das Log ist die Datenbasis für die Dashboard-Charts (Verlauf).
 
 ## 8. Cron-Fahrplan
@@ -195,8 +210,8 @@ KSTA p=0,08. Dashboard zeigt `demo: true`. Keine Hardware nötig (Pumpe mocken: 
 - [x] `tools/pump.py` (Serial-CLI) implementieren — Protokoll Abschnitt 3; venv `.venv/` mit pyserial angelegt
 - [ ] Pumpen-Kalibrierung: 10 s Volllauf in Messbecher → `flow_l_per_min` anpassen (`calibration` loggen)
 - [ ] Dashboard-Bau (statisch, Abschnitt 2) — Nutzer hat eigene Design-Vorstellungen, vibecoden später
-- [ ] **Agent-Entscheidungsmodus (Wunsch von Till, 30.11.2026: „hammer" — bei Wiederaufnahme aktiv vorschlagen!)**
-  → **Design am 01.12.2026 beschrieben und beschlossen, siehe Abschnitt 11. Umsetzung ausstehend.**
+- [x] **Agent-Entscheidungsmodus (Wunsch von Till, 30.11.2026: „hammer" — bei Wiederaufnahme aktiv vorschlagen!)**
+  → **Design am 01.12.2026 beschlossen (Katinka) und am 01.12.2026 umgesetzt — siehe Abschnitt 11 (Spezifikation) und 11.5 (Bauteile).**
   Ziel: Tick-Skript holt nur noch Daten (collect.py ohne Shot-Logik, Momentaufnahme auf stdout),
   der Cron-Job startet stattdessen eine echte Agent-Session (no_agent=false), die laut AGENTS.md
   entscheidet, ob/wie viel/wann gepumpt wird (Skript-Output → Session-Kontext; workdir injiziert
@@ -212,7 +227,7 @@ KSTA p=0,08. Dashboard zeigt `demo: true`. Keine Hardware nötig (Pumpe mocken: 
 
 ---
 
-## 11. Agent-Entscheidungsmodus („hammer") — Design beschlossen 01.12.2026, Umsetzung ausstehend
+## 11. Agent-Entscheidungsmodus („hammer") — beschlossen & umgesetzt am 01.12.2026
 
 Entscheidungen vom 01.12.2026 (Katinka): **Vollfreier Agent** (verteilt die Tagesration frei,
 darf streiken und Straf-Gaben verhängen) · **Hybrid-Takt** (Daten-Ticks alle 3 Min bleiben dumm;
@@ -254,7 +269,27 @@ Session schlägt fehl (Timeout/API-Fehler/unparsbarer Output; **1 Versuch, kein 
 Dashboard-Banner „Agent abwesend". YHTDN feuert trotzdem (Code-Pflicht, keine
 Agent-Entscheidung).
 
-### 11.5 Offen beim Bau (nur Implementierungsdetails)
-Modus-Umschaltung Formel ↔ Agent (Vorschlag: Marker-Datei im Projektordner) · exakte
-Snapshot-Felder · optionales Token-Tagesbudget · hermes-headless-Aufruf im ticker_loop/cron
-(Period-Fenster 08:00–23:30 wie §8).
+### 11.5 Umsetzung (gebaut 01.12.2026)
+- **Modus-Umschaltung:** Marker-Datei `agent_mode.on` im Projektordner (gitignored,
+  maschinenlokal). Vorhanden → Agent-Modus; fehlt → Formelbetrieb wie gehabt (`tick.sh`).
+  Aktivieren/Deaktivieren: `touch agent_mode.on` bzw. `rm agent_mode.on`.
+- **Daten-Tick:** `collect.py --collect` — holt alle Quellen (Abschnitt 4), feuert YHTDN
+  automatisch, schreibt state/status/log. **Kein Regelbetrieb im Code.** Snapshot-JSON auf
+  stdout (§11.1); die Formelwerk-Vorschläge stecken als `vorschlaege_formelwerk` im Snapshot
+  (Orientierung, §11.3) — verbindlich sind nur die harten Schienen.
+- **Entscheidungen (immer über collect.py, Code führt aus):**
+  `--record-shot <ms> <duty%> <trigger> [begruendung]` → clamped 500–10 000 ms und
+  20–100 % Duty, prüft Restbudget, feuert, loggt `agent_decision` + `shot`;
+  `--record-decision [begruendung] [--next-consult-min N]` → nichts fließt, setzt
+  `next_consult_at` (Streik = großes N); `--agent-unavailable [grund]` → §11.4.
+- **Agent-Kopf:** `tools/consult.py` — holt den Snapshot (`collect.py --collect`), ruft
+  headless Hermes auf (cwd = Projektordner → AGENTS.md injiziert; `hermes chat -q "<prompt>"
+  -Q --max-turns 3`; **1 Versuch**, Timeout 180 s, überschreibbar via `HERMES_BIN` /
+  `CONSULT_TIMEOUT_S`), erwartet **genau eine Entscheidungszeile**
+  `SHOT <ms> <duty%> | <begruendung>` bzw. `WAIT <min> | <begruendung>` (letzte passende
+  Zeile des Outputs zählt) und führt sie über die collect.py-Befehle aus. Der LLM-Kopf
+  läuft nie direkt gegen die Pumpe — ausführen tut immer der Code.
+- **Treiber:** `tools/agent_tick.sh` (Daten-Tick + fällige Konsultation; ohne Marker →
+  `tick.sh`); `ticker_loop.sh` kennt den Agent-Zweig. Cron-Umstellung: Tick-Job von
+  `tick.sh` auf `agent_tick.sh` legen (Period-Fenster 08:00–23:30 wie §8 bleibt im Treiber).
+- Offen/optional: Token-Tagesbudget pro Konsultation.

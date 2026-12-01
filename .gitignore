@@ -8,6 +8,7 @@ __pycache__/
 
 # Runtime-Daten des Hydrators (nur lokal)
 data/
+agent_mode.on
 
 # Secrets — NIE committen (Repo ist öffentlich)
 secrets.local.json

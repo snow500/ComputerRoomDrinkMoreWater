@@ -1,116 +1,129 @@
 {
- "now": "2026-12-01T15:32:01",
+ "now": "2026-12-01T17:32:37",
  "day": "2026-12-01",
- "demo": false,
- "budget_ml": 990,
- "consumed_ml": 254,
- "remaining_ml": 736,
- "progress_pct": 25.7,
+ "demo": true,
+ "mode": "formel",
+ "budget_ml": 3831,
+ "consumed_ml": 415,
+ "remaining_ml": 3416,
+ "progress_pct": 10.8,
  "exhausted": false,
  "insult_active": false,
  "insult_text": "",
- "yhtdn_count": 2,
- "next_shot_in_s": 345.6,
- "interval_min": 10,
- "shot_duration_s": 2.35,
+ "yhtdn_count": 1,
+ "next_shot_in_s": 222.9,
+ "interval_min": 7.67,
+ "shot_duration_s": 3.64,
  "duty_pct": 100,
  "inputs": {
-  "pegel_cm": 208.0,
-  "rain24_mm": 0.0,
-  "temp_c": 36.3,
+  "pegel_cm": 237.6,
+  "rain24_mm": 27.1,
+  "temp_c": 10.9,
   "place": "Windhoek, Namibia",
-  "nestle_price": 86.5,
-  "nestle_delta_pct": 0.36,
-  "delayed_arrivals": 17,
-  "traffic_category": "frei"
+  "nestle_price": 84.96,
+  "nestle_delta_pct": 0.224,
+  "delayed_arrivals": 8,
+  "traffic_category": "free"
  },
  "pump": {
   "running": false
  },
  "last_shot": {
-  "trigger": "regelbetrieb",
-  "duration_s": 2.35,
+  "trigger": "regular",
+  "duration_s": 3.64,
   "duty": 1.0,
-  "ml": 47,
-  "at": "2026-12-01T15:27:47"
+  "ml": 73,
+  "at": "2026-12-01T17:29:15"
  },
  "color": {
-  "name": "rot",
-  "hex": "#ff3b30"
+  "name": "green",
+  "hex": "#34c759"
+ },
+ "intake": {
+  "microplastic_particles": 1664,
+  "calcium_mg": 53.6,
+  "sodium_mg": 6.12,
+  "fluoride_mg": 0.259,
+  "chlorine_mg": 0.619,
+  "urine_traces_ppm": 0.152,
+  "cocaine_ug": 9.6
  },
  "collectors": {
   "pegel": {
-   "last_poll": "2026-12-01T15:32:01",
+   "last_poll": "2026-12-01T17:32:37",
    "value": {
-    "level_cm": 208.0,
-    "source": "infranode"
+    "level_cm": 237.6,
+    "source": "demo"
    },
    "error": null,
    "synthetic": false
   },
   "rain": {
-   "last_poll": "2026-12-01T15:32:01",
+   "last_poll": "2026-12-01T17:32:37",
    "value": {
-    "rain24_mm": 0.0,
-    "temp_c": 36.3,
+    "rain24_mm": 27.1,
+    "temp_c": 10.9,
     "place": "Windhoek, Namibia",
-    "source": "live"
+    "source": "demo"
    },
    "error": null,
    "synthetic": false
   },
   "nestle": {
-   "last_poll": "2026-12-01T15:32:01",
+   "last_poll": "2026-12-01T17:32:37",
    "value": {
-    "price": 86.5,
-    "source": "google-finance"
+    "price": 84.96,
+    "source": "demo"
    },
    "error": null,
    "synthetic": false
   },
   "trains": {
-   "last_poll": "2026-12-01T15:32:01",
+   "last_poll": "2026-12-01T17:32:37",
    "value": {
-    "delayed_arrivals": 17,
-    "source": "open-boards"
+    "delayed_arrivals": 8,
+    "source": "demo"
    },
    "error": null,
    "synthetic": false
   },
   "traffic": {
-   "last_poll": "2026-12-01T15:32:01",
+   "last_poll": "2026-12-01T17:32:37",
    "value": {
-    "category": "frei",
-    "ratio": 1.0,
-    "road": null,
-    "source": "tomtom"
+    "category": "free",
+    "source": "demo"
    },
    "error": null,
    "synthetic": false
   },
   "ksta": {
-   "last_poll": "2026-12-01T15:32:01",
+   "last_poll": "2026-12-01T17:32:37",
    "value": {
     "hit": false,
-    "new": 0,
-    "checked": 0,
-    "hit_article": null,
-    "source": "fulltext.rss"
+    "checked": 3,
+    "new": 3,
+    "source": "demo"
    },
    "error": null,
    "synthetic": false
   },
   "musk": {
-   "last_poll": "2026-12-01T15:32:01",
+   "last_poll": "2026-12-01T17:32:37",
    "value": {
     "enabled": true,
     "trigger": false,
-    "synthetic": true,
+    "synthetic": false,
     "latest": null,
-    "source": "live"
+    "source": "demo"
    },
    "error": null,
-   "synthetic": true
+   "synthetic": false
   }
+ },
+ "agent": {
+  "available": true,
+  "next_consult_in_s": 0.0,
+  "next_consult_at": "2026-12-01T17:10:28",
+  "last_decision": null
  }
 }

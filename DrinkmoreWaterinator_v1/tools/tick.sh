@@ -2,7 +2,7 @@
 # Tick-Wrapper für den Cron-Job (no_agent): still bei Erfolg, Output nur bei Anomalien.
 cd "$(dirname "$0")/.." || { echo "Projektordner nicht gefunden"; exit 1; }
 
-OUT=$(.venv/bin/python tools/collect.py 2>&1)
+OUT=$(.venv/bin/python tools/collect.py "$@" 2>&1)
 RC=$?
 
 # collect.py selbst gecrasht

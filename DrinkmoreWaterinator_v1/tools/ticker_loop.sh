@@ -11,7 +11,26 @@ while true; do
   M=$(date +%M)
   # Fenster 08:00–23:30
   if [ "$H" -ge 8 ] && [ "$H" -le 22 ] || { [ "$H" -eq 23 ] && [ "$M" -lt 30 ]; }; then
-    DUE=$(python3 - <<'PY'
+    if [ -f agent_mode.on ]; then
+      # Agent-Entscheidungsmodus (AGENTS.md §11): Daten-Tick alle 180 s,
+      # Konsultation sobald next_consult_at fällig (Prüfung jede Minute).
+      DUE=$(python3 - <<'PY'
+import json
+from datetime import datetime
+try:
+    s = json.load(open("data/state.json"))
+    n = datetime.fromisoformat(s["next_consult_at"]) if s.get("next_consult_at") else None
+    print(1 if n and not s.get("exhausted") and datetime.now() >= n else 0)
+except Exception:
+    print(0)
+PY
+)
+      if [ "$DUE" = "1" ] || [ $((N % 3)) -eq 0 ]; then
+        OUT=$(bash tools/agent_tick.sh 2>&1)
+        [ -n "$OUT" ] && echo "$(date '+%F %T') $OUT"
+      fi
+    else
+      DUE=$(python3 - <<'PY'
 import json
 from datetime import datetime
 try:
@@ -22,9 +41,10 @@ except Exception:
     print(0)
 PY
 )
-    if [ "$DUE" = "1" ] || [ $((N % 3)) -eq 0 ]; then
-      OUT=$(bash tools/tick.sh 2>&1)
-      [ -n "$OUT" ] && echo "$(date '+%F %T') $OUT"
+      if [ "$DUE" = "1" ] || [ $((N % 3)) -eq 0 ]; then
+        OUT=$(bash tools/tick.sh 2>&1)
+        [ -n "$OUT" ] && echo "$(date '+%F %T') $OUT"
+      fi
     fi
   fi
   N=$((N + 1))
