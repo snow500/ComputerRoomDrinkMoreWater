@@ -433,7 +433,7 @@ def main():
         if state["exhausted"]:
             log("yhtdn_denied", source=src)
             continue
-        if fire_pump(YHTDN_MS, round(state["duty"] * 100)):
+        if demo or fire_pump(YHTDN_MS, round(state["duty"] * 100)):
             ml = est_ml(YHTDN_S, state["duty"])
             state["consumed_ml"] += ml
             state["yhtdn_count"] += 1
@@ -452,7 +452,7 @@ def main():
     next_shot = datetime.fromisoformat(state["next_shot_at"])
     if not state["exhausted"] and now >= next_shot:
         dur = state["shot_duration_s"]
-        if fire_pump(int(dur * 1000), round(state["duty"] * 100)):
+        if demo or fire_pump(int(dur * 1000), round(state["duty"] * 100)):
             ml = est_ml(dur, state["duty"])
             state["consumed_ml"] += ml
             state["last_shot"] = {"trigger": "regelbetrieb", "duration_s": dur,

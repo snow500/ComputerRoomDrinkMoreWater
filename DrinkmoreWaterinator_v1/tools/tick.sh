@@ -1,6 +1,6 @@
 #!/bin/bash
 # Tick-Wrapper für den Cron-Job (no_agent): still bei Erfolg, Output nur bei Anomalien.
-cd "/Users/till/Documents/KISD/KISD Master/computerroom/ComputerRoomDrinkMoreWater/DrinkmoreWaterinator_v1" || { echo "Projektordner nicht gefunden"; exit 1; }
+cd "$(dirname "$0")/.." || { echo "Projektordner nicht gefunden"; exit 1; }
 
 OUT=$(.venv/bin/python tools/collect.py 2>&1)
 RC=$?

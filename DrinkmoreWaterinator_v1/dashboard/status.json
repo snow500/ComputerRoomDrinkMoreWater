@@ -1,69 +1,75 @@
 {
- "now": "2026-11-30T18:22:40",
- "day": "2026-11-30",
+ "now": "2026-12-01T15:01:34",
+ "day": "2026-12-01",
  "demo": false,
- "budget_ml": 1058,
- "consumed_ml": 0,
- "remaining_ml": 1058,
- "progress_pct": 0.0,
+ "budget_ml": 990,
+ "consumed_ml": 80,
+ "remaining_ml": 910,
+ "progress_pct": 8.1,
  "exhausted": false,
  "insult_active": false,
  "insult_text": "",
- "yhtdn_count": 0,
- "next_shot_in_s": 410.3,
+ "yhtdn_count": 1,
+ "next_shot_in_s": 400.3,
  "interval_min": 10,
- "shot_duration_s": 0.5,
+ "shot_duration_s": 2.35,
  "duty_pct": 100,
  "inputs": {
-  "pegel_cm": 224.0,
+  "pegel_cm": 208.0,
   "rain24_mm": 0.0,
-  "temp_c": 8.5,
-  "place": "Mitten im Nirgendwo",
-  "nestle_price": 86.82,
-  "nestle_delta_pct": 0.0,
+  "temp_c": 36.4,
+  "place": "Windhoek, Namibia",
+  "nestle_price": 86.22,
+  "nestle_delta_pct": 0.035,
   "delayed_arrivals": 17,
   "traffic_category": "frei"
  },
  "pump": {
   "running": false
  },
- "last_shot": null,
+ "last_shot": {
+  "trigger": "you-have-to-drink-now",
+  "duration_s": 4.0,
+  "duty": 1.0,
+  "ml": 80,
+  "at": "2026-12-01T14:58:15"
+ },
  "color": {
-  "name": "blau",
-  "hex": "#3478f6"
+  "name": "rot",
+  "hex": "#ff3b30"
  },
  "collectors": {
   "pegel": {
-   "last_poll": "2026-11-30T18:22:40",
+   "last_poll": "2026-12-01T15:01:34",
    "value": {
-    "level_cm": 224.0,
+    "level_cm": 208.0,
     "source": "infranode"
    },
    "error": null,
    "synthetic": false
   },
   "rain": {
-   "last_poll": "2026-11-30T18:22:40",
+   "last_poll": "2026-12-01T15:01:34",
    "value": {
     "rain24_mm": 0.0,
-    "temp_c": 8.5,
-    "place": "Mitten im Nirgendwo",
+    "temp_c": 36.4,
+    "place": "Windhoek, Namibia",
     "source": "live"
    },
    "error": null,
    "synthetic": false
   },
   "nestle": {
-   "last_poll": "2026-11-30T18:22:40",
+   "last_poll": "2026-12-01T15:01:34",
    "value": {
-    "price": 86.82,
+    "price": 86.22,
     "source": "google-finance"
    },
    "error": null,
    "synthetic": false
   },
   "trains": {
-   "last_poll": "2026-11-30T18:22:40",
+   "last_poll": "2026-12-01T15:01:34",
    "value": {
     "delayed_arrivals": 17,
     "source": "open-boards"
@@ -72,7 +78,7 @@
    "synthetic": false
   },
   "traffic": {
-   "last_poll": "2026-11-30T18:22:40",
+   "last_poll": "2026-12-01T15:01:34",
    "value": {
     "category": "frei",
     "ratio": 1.0,
@@ -83,7 +89,7 @@
    "synthetic": false
   },
   "ksta": {
-   "last_poll": "2026-11-30T18:22:40",
+   "last_poll": "2026-12-01T15:01:34",
    "value": {
     "hit": false,
     "new": 0,
@@ -95,7 +101,7 @@
    "synthetic": false
   },
   "musk": {
-   "last_poll": "2026-11-30T18:22:40",
+   "last_poll": "2026-12-01T15:01:34",
    "value": {
     "enabled": true,
     "trigger": false,
