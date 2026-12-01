@@ -109,7 +109,9 @@ default_duty=0.7, pump_pwm_cycle_s=1.5`. `_clamp(x, lo, hi) = max(lo, min(hi, x)
    (`pegel: _clamp((cm−100)/500, 0, 1)`, `regen: _clamp(rain24/30, 0, 1)`; keiner vorhanden → w=0,5);
    `budget_ml = (0.5 + 4.5·w) · 1000`. Wird **einmal fixiert**, sobald Pegel UND Regen da sind.
 2. **YHTDN („You have to drink now!“):** KSTA-Treffer oder Elon-Neupost → sofortiger Shot
-   4 000 ms @ aktueller Duty; zählt aufs Budget; Shot-Timer neu aufsetzen. Budget erschöpft → verweigert (`yhtdn_denied`).
+   4 000 ms @ aktueller Duty; zählt aufs Budget; der Timer für den nächsten regulären
+   Shot bleibt **unangetastet** (YHTDN ist ein zusätzlicher Shot; geändert 2026-12-01).
+   Budget erschöpft → verweigert (`yhtdn_denied`).
 3. **Nestlé:** Referenz = erster Kurs des Tages. `delta = (price − ref)/ref·100`. Bei `|delta| ≥ 0,5 %`:
    `shot_duration_s = 0.5 + 9.5·_clamp((|delta|−0.5)/4.5, 0, 1)`, dann Referenz auf neuen Kurs setzen
    (`nestle_trigger` loggen). Diese Dauer gilt für die regulären Shots (Regelbetrieb).

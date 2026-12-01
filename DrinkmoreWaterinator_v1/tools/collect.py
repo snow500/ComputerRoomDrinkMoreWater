@@ -440,7 +440,6 @@ def main():
             state["last_shot"] = {"trigger": "you-have-to-drink-now", "duration_s": YHTDN_S,
                                   "duty": state["duty"], "ml": ml,
                                   "at": now.isoformat(timespec="seconds")}
-            state["next_shot_at"] = (now + timedelta_min(state["interval_min"])).isoformat(timespec="seconds")
             log("shot", trigger="you-have-to-drink-now", duration_s=YHTDN_S,
                 duty=state["duty"], ml=ml, consumed_ml=state["consumed_ml"], source=src)
         else:
