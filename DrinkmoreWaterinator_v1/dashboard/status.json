@@ -1,16 +1,16 @@
 {
- "now": "2026-12-01T15:01:34",
+ "now": "2026-12-01T15:14:50",
  "day": "2026-12-01",
  "demo": false,
  "budget_ml": 990,
- "consumed_ml": 80,
- "remaining_ml": 910,
- "progress_pct": 8.1,
+ "consumed_ml": 207,
+ "remaining_ml": 783,
+ "progress_pct": 20.9,
  "exhausted": false,
  "insult_active": false,
  "insult_text": "",
- "yhtdn_count": 1,
- "next_shot_in_s": 400.3,
+ "yhtdn_count": 2,
+ "next_shot_in_s": 599.4,
  "interval_min": 10,
  "shot_duration_s": 2.35,
  "duty_pct": 100,
@@ -19,9 +19,9 @@
   "rain24_mm": 0.0,
   "temp_c": 36.4,
   "place": "Windhoek, Namibia",
-  "nestle_price": 86.22,
-  "nestle_delta_pct": 0.035,
-  "delayed_arrivals": 17,
+  "nestle_price": 86.41,
+  "nestle_delta_pct": 0.255,
+  "delayed_arrivals": 22,
   "traffic_category": "frei"
  },
  "pump": {
@@ -32,7 +32,7 @@
   "duration_s": 4.0,
   "duty": 1.0,
   "ml": 80,
-  "at": "2026-12-01T14:58:15"
+  "at": "2026-12-01T15:14:50"
  },
  "color": {
   "name": "rot",
@@ -40,7 +40,7 @@
  },
  "collectors": {
   "pegel": {
-   "last_poll": "2026-12-01T15:01:34",
+   "last_poll": "2026-12-01T15:14:50",
    "value": {
     "level_cm": 208.0,
     "source": "infranode"
@@ -49,7 +49,7 @@
    "synthetic": false
   },
   "rain": {
-   "last_poll": "2026-12-01T15:01:34",
+   "last_poll": "2026-12-01T15:14:50",
    "value": {
     "rain24_mm": 0.0,
     "temp_c": 36.4,
@@ -60,25 +60,25 @@
    "synthetic": false
   },
   "nestle": {
-   "last_poll": "2026-12-01T15:01:34",
+   "last_poll": "2026-12-01T15:14:50",
    "value": {
-    "price": 86.22,
+    "price": 86.41,
     "source": "google-finance"
    },
    "error": null,
    "synthetic": false
   },
   "trains": {
-   "last_poll": "2026-12-01T15:01:34",
+   "last_poll": "2026-12-01T15:14:50",
    "value": {
-    "delayed_arrivals": 17,
+    "delayed_arrivals": 22,
     "source": "open-boards"
    },
    "error": null,
    "synthetic": false
   },
   "traffic": {
-   "last_poll": "2026-12-01T15:01:34",
+   "last_poll": "2026-12-01T15:14:50",
    "value": {
     "category": "frei",
     "ratio": 1.0,
@@ -89,19 +89,19 @@
    "synthetic": false
   },
   "ksta": {
-   "last_poll": "2026-12-01T15:01:34",
+   "last_poll": "2026-12-01T15:14:50",
    "value": {
-    "hit": false,
-    "new": 0,
-    "checked": 0,
-    "hit_article": null,
+    "hit": true,
+    "new": 2,
+    "checked": 2,
+    "hit_article": "Zwischenschritt zum Grundsatzprogramm: SPD will mit 111 Thesen klären, wofür sie steht",
     "source": "fulltext.rss"
    },
    "error": null,
    "synthetic": false
   },
   "musk": {
-   "last_poll": "2026-12-01T15:01:34",
+   "last_poll": "2026-12-01T15:14:50",
    "value": {
     "enabled": true,
     "trigger": false,

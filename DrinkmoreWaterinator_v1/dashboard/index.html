@@ -105,6 +105,17 @@
 function get(id) { return document.getElementById(id); }
 function esc(s) { return s == null ? "–" : String(s); }
 
+// Countdown läuft lokal jede Sekunde; Ziel = Serverzeit + next_shot_in_s (absolut,
+// korrekt auch wenn die status.json zwischen den Ticks älter wird).
+let nextShotTarget = null;
+
+function renderCountdown() {
+  const el = get("nextshot");
+  if (nextShotTarget == null) { el.textContent = "–"; return; }
+  const rest = Math.round((nextShotTarget - Date.now()) / 1000);
+  el.textContent = rest > 0 ? rest : "gleich…";
+}
+
 async function tick() {
   try {
     const s = await (await fetch("status.json?t=" + Date.now())).json();
@@ -132,7 +143,11 @@ async function tick() {
       ? "letzter Shot: " + s.last_shot.ml + " ml (" + s.last_shot.trigger + ")"
       : "aus";
 
-    get("nextshot").textContent = esc(s.next_shot_in_s);
+    if (typeof s.next_shot_in_s === "number") {
+      const serverNow = new Date(s.now).getTime();
+      nextShotTarget = serverNow + s.next_shot_in_s * 1000;
+    }
+    renderCountdown();
     get("interval").textContent = esc(s.interval_min);
     get("dur").textContent = esc(s.shot_duration_s);
     get("duty").textContent = esc(s.duty_pct);
@@ -174,6 +189,7 @@ async function tick() {
 }
 tick();
 setInterval(tick, 2000);
+setInterval(renderCountdown, 1000);
 </script>
 </body>
 </html>
