@@ -53,14 +53,14 @@ DUTY_MIN_PCT, DUTY_MAX_PCT = 20, 100      # harte Schiene §11.2
 DEMO_PLACES = [("Kyoto, Japan", 35.01, 135.77), ("Reykjavik, Iceland", 64.14, -21.94),
                ("Windhoek, Namibia", -22.56, 17.08), ("Manaus, Brazil", -3.12, -60.02),
                ("Longyearbyen, Svalbard", 78.22, 15.65), ("Perth, Australia", -31.95, 115.86)]
-INSULTS = [
-    "You missed {missing} of {budget} liters today. The Rhine would be disappointed in you.",
-    "{missing} liters remain unquenched. Musk posted more today than you drank.",
-    "Your hydration level today: embarrassing. {missing} liters of DRINKING WATER wasted on you.",
-    "The trains ran late today, but you are the actual main station: {missing} liters missing.",
-    "I'm pumping diligently over here and you drink like a cactus. {missing} liters of residual debt.",
-    "Summary of the day: {missing} liters short. Nestlé would call that lost revenue.",
-    "Officially offended. {missing} liters ignored. The rain at the random location was for NOTHING.",
+BANNERS = [
+    "Daily reflection: {missing} of {budget} missed. We're not angry. We're impressed, honestly. In the wrong direction.",
+    "Your hydration ring is still open. So is the question of how seriously you're taking this.",
+    "Today's practice was acceptance. Tomorrow's is {budget}. Namaste.",
+    "You didn't reach your goal, and that's okay. We say that a lot. It's becoming less true every day ({missing} short, to be precise).",
+    "A gentle reminder that your body is mostly water. Today, the evidence is inconclusive: {missing} still open.",
+    "We've been holding space for {missing} all day. It's still there. Still holding.",
+    "Tomorrow we begin again, together. Tonight, we simply note it: {missing} remaining. In writing. Permanently.",
 ]
 COLORS = {"red": "#ff3b30", "orange": "#ff9500", "green": "#34c759", "blue": "#3478f6"}
 # Erfundene Intake-Daten (Dashboard-Spaß, AGENTS.md §7): alles pro ml Wassermenge.
@@ -523,7 +523,7 @@ def main():
             log("shot_skipped_pump_busy", trigger="regular")
         state["next_shot_at"] = (now + timedelta_min(state["interval_min"])).isoformat(timespec="seconds")
 
-    # ---- Feierabend / Beleidigung (Regel 7/7b) ----
+    # ---- Feierabend / Coach-Banner (Regel 7/7b, Persona statt Beleidigung) ----
     if state["consumed_ml"] >= state["budget_ml"]:
         state["exhausted"] = True
     insult_active = (not state["exhausted"] and now.hour >= 23
@@ -531,7 +531,7 @@ def main():
     insult_text = ""
     if insult_active:
         missing = max(0, state["budget_ml"] - state["consumed_ml"]) / 1000.0
-        insult_text = random.choice(INSULTS).format(
+        insult_text = random.choice(BANNERS).format(
             missing=f"{missing:.2f} L", budget=f"{state['budget_ml'] / 1000:.2f} L")
 
     # ---- Status schreiben (Formel-Modus) ----

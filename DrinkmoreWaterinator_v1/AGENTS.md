@@ -121,17 +121,18 @@ default_duty=0.7, pump_pwm_cycle_s=1.5`. `_clamp(x, lo, hi) = max(lo, min(hi, x)
    Umsetzung über Stotterbetrieb der Firmware (Abschnitt 3).
 6. **Temperatur → Farbe** (Dashboard-Punkt; LEDs optional später): ≥30 °C rot `#ff3b30`,
    20–30 orange `#ff9500`, 10–20 grün `#34c759`, <10 blau `#3478f6`, sonst unbekannt `#8e8e93`.
-7. **Feierabend:** Budget erreicht → gar kein Wasser mehr. **7b Beleidigungsmodus:** ab 23:00 Uhr,
-   solange `consumed_ml < 0.999·budget_ml` → Banner-Text (zufällig, bei jedem status.json-Schrieb neu;
-   **Englisch** — Dashboard-Sprache):
-   - “You missed {missing} of {budget} liters today. The Rhine would be disappointed in you.”
-   - “{missing} liters remain unquenched. Musk posted more today than you drank.”
-   - “Your hydration level today: embarrassing. {missing} liters of DRINKING WATER wasted on you.”
-   - “The trains ran late today, but you are the actual main station: {missing} liters missing.”
-   - “I'm pumping diligently over here and you drink like a cactus. {missing} liters of residual debt.”
-   - “Summary of the day: {missing} liters short. Nestlé would call that lost revenue.”
-   - “Officially offended. {missing} liters ignored. The rain at the random location was for NOTHING.”
-   (`missing` = Rest in Litern, 2 Nachkommastellen; `budget` = Budget in Litern.)
+7. **Feierabend:** Budget erreicht → gar kein Wasser mehr. **7b Coach-Banner (statt
+   Beleidigungsmodus, beschlossen von Till am 01.12.2026):** ab 23:00 Uhr, solange
+   `consumed_ml < 0.999·budget_ml` → Banner-Text (zufällig, bei jedem status.json-Schrieb neu;
+   **Englisch**, Persona wie §11.5 — Wellness-Coach mit trockenem Humor und Prise Sass):
+   - “Daily reflection: {missing} of {budget} missed. We're not angry. We're impressed, honestly. In the wrong direction.”
+   - “Your hydration ring is still open. So is the question of how seriously you're taking this.”
+   - “Today's practice was acceptance. Tomorrow's is {budget}. Namaste.”
+   - “You didn't reach your goal, and that's okay. We say that a lot. It's becoming less true every day ({missing} short, to be precise).”
+   - “A gentle reminder that your body is mostly water. Today, the evidence is inconclusive: {missing} still open.”
+   - “We've been holding space for {missing} all day. It's still there. Still holding.”
+   - “Tomorrow we begin again, together. Tonight, we simply note it: {missing} remaining. In writing. Permanently.”
+   (`missing`/`budget` rendern als „2.85 L“ — daher NIE „liters“ hinter den Platzhalter schreiben.)
 
 **Regelbetrieb:** wenn `now ≥ next_shot_at` und nicht erschöpft → Shot(`shot_duration_s`, `duty`,
 Trigger „regular“), danach `next_shot_at += interval_min`. Pumpe beschäftigt → Shot verfällt
@@ -217,7 +218,7 @@ KSTA p=0,08. Dashboard zeigt `demo: true`. Keine Hardware nötig (Pumpe mocken: 
   entscheidet, ob/wie viel/wann gepumpt wird (Skript-Output → Session-Kontext; workdir injiziert
   diese AGENTS.md; Continuity aktiv). Harte Schienen bleiben Code: ≤ 10 s/Shot, 5 L/Tag,
   Firmware-Cap 30 s. Weiche Regeln (Rationsaufteilung, YHTDN-Abwägung anhand des Titels,
-  Beleidigungstexte) wandern vom Formelwerk zu Richtlinien.
+  Beleidigungstexte → **Coach-Banner (§7b)**) wandern vom Formelwerk zu Richtlinien.
   Umsetzung: collect.py zweiteilen (--collect / --record-shot <ms> <duty> <trigger>); jede
   Entscheidung als `agent_decision`-Event ins log.jsonl → Dashboard kann „Warum kein Wasser?"
   anzeigen. Offene Designfragen vor dem Bau: Wie viel Freiheit (Tagesration selbst aufteilen?
@@ -289,6 +290,14 @@ Agent-Entscheidung).
   `SHOT <ms> <duty%> | <begruendung>` bzw. `WAIT <min> | <begruendung>` (letzte passende
   Zeile des Outputs zählt) und führt sie über die collect.py-Befehle aus. Der LLM-Kopf
   läuft nie direkt gegen die Pumpe — ausführen tut immer der Code.
+- **Text-Persona (beschlossen von Till am 01.12.2026, „nur Text“):** Der Prompt in
+  `consult.py` färbt ausschließlich die Begründungstexte: achtsamer Wellness-Coach im
+  Stil von Oura/Whoop/Headspace — übertriebene Achtsamkeitssprache, völlig ernsthaft,
+  trockener Humor, Prise frecher Bevormundung, 1–2 kurze Sätze, Englisch, nie
+  diskriminierend (Sass zielt nur aufs Trinkverhalten). **Keine Verhaltens-Mechanik** —
+  die Entscheidung selbst trifft der Agent frei nach §11, die Persona ändert nichts an
+  Mengen/Takt. Stimmbeispiele stehen im Prompt; dieselbe Stimme gilt für die
+  Coach-Banner (§7b).
 - **Treiber:** `tools/agent_tick.sh` (Daten-Tick + fällige Konsultation; ohne Marker →
   `tick.sh`); `ticker_loop.sh` kennt den Agent-Zweig. Cron-Umstellung: Tick-Job von
   `tick.sh` auf `agent_tick.sh` legen (Period-Fenster 08:00–23:30 wie §8 bleibt im Treiber).

@@ -1,68 +1,68 @@
 {
- "now": "2026-12-01T17:32:37",
+ "now": "2026-12-01T18:04:13",
  "day": "2026-12-01",
  "demo": true,
- "mode": "formel",
+ "mode": "agent",
  "budget_ml": 3831,
- "consumed_ml": 415,
- "remaining_ml": 3416,
+ "consumed_ml": 487,
+ "remaining_ml": 3344,
  "progress_pct": 10.8,
  "exhausted": false,
  "insult_active": false,
  "insult_text": "",
  "yhtdn_count": 1,
- "next_shot_in_s": 222.9,
- "interval_min": 7.67,
+ "next_shot_in_s": 0,
+ "interval_min": 5.33,
  "shot_duration_s": 3.64,
- "duty_pct": 100,
+ "duty_pct": 40,
  "inputs": {
-  "pegel_cm": 237.6,
-  "rain24_mm": 27.1,
-  "temp_c": 10.9,
+  "pegel_cm": 271.7,
+  "rain24_mm": 28.0,
+  "temp_c": 1.5,
   "place": "Windhoek, Namibia",
   "nestle_price": 84.96,
   "nestle_delta_pct": 0.224,
-  "delayed_arrivals": 8,
-  "traffic_category": "free"
+  "delayed_arrivals": 4,
+  "traffic_category": "gridlock"
  },
  "pump": {
   "running": false
  },
  "last_shot": {
-  "trigger": "regular",
-  "duration_s": 3.64,
-  "duty": 1.0,
-  "ml": 73,
-  "at": "2026-12-01T17:29:15"
+  "trigger": "agent:entscheidung",
+  "duration_s": 6.0,
+  "duty": 0.6,
+  "ml": 72,
+  "at": "2026-12-01T18:04:26"
  },
  "color": {
-  "name": "green",
-  "hex": "#34c759"
+  "name": "blue",
+  "hex": "#3478f6"
  },
  "intake": {
-  "microplastic_particles": 1664,
-  "calcium_mg": 53.6,
-  "sodium_mg": 6.12,
-  "fluoride_mg": 0.259,
-  "chlorine_mg": 0.619,
-  "urine_traces_ppm": 0.152,
-  "cocaine_ug": 9.6
+  "microplastic_particles": 1281,
+  "calcium_mg": 55.1,
+  "sodium_mg": 4.87,
+  "fluoride_mg": 0.307,
+  "chlorine_mg": 0.618,
+  "urine_traces_ppm": 0.158,
+  "cocaine_ug": 9.7
  },
  "collectors": {
   "pegel": {
-   "last_poll": "2026-12-01T17:32:37",
+   "last_poll": "2026-12-01T18:04:13",
    "value": {
-    "level_cm": 237.6,
+    "level_cm": 271.7,
     "source": "demo"
    },
    "error": null,
    "synthetic": false
   },
   "rain": {
-   "last_poll": "2026-12-01T17:32:37",
+   "last_poll": "2026-12-01T18:04:13",
    "value": {
-    "rain24_mm": 27.1,
-    "temp_c": 10.9,
+    "rain24_mm": 28.0,
+    "temp_c": 1.5,
     "place": "Windhoek, Namibia",
     "source": "demo"
    },
@@ -70,7 +70,7 @@
    "synthetic": false
   },
   "nestle": {
-   "last_poll": "2026-12-01T17:32:37",
+   "last_poll": "2026-12-01T18:04:13",
    "value": {
     "price": 84.96,
     "source": "demo"
@@ -79,25 +79,25 @@
    "synthetic": false
   },
   "trains": {
-   "last_poll": "2026-12-01T17:32:37",
+   "last_poll": "2026-12-01T18:04:13",
    "value": {
-    "delayed_arrivals": 8,
+    "delayed_arrivals": 4,
     "source": "demo"
    },
    "error": null,
    "synthetic": false
   },
   "traffic": {
-   "last_poll": "2026-12-01T17:32:37",
+   "last_poll": "2026-12-01T18:04:13",
    "value": {
-    "category": "free",
+    "category": "gridlock",
     "source": "demo"
    },
    "error": null,
    "synthetic": false
   },
   "ksta": {
-   "last_poll": "2026-12-01T17:32:37",
+   "last_poll": "2026-12-01T18:04:13",
    "value": {
     "hit": false,
     "checked": 3,
@@ -108,7 +108,7 @@
    "synthetic": false
   },
   "musk": {
-   "last_poll": "2026-12-01T17:32:37",
+   "last_poll": "2026-12-01T18:04:13",
    "value": {
     "enabled": true,
     "trigger": false,
@@ -124,6 +124,10 @@
   "available": true,
   "next_consult_in_s": 0.0,
   "next_consult_at": "2026-12-01T17:10:28",
-  "last_decision": null
+  "last_decision": {
+   "action": "shot",
+   "text": "Over an hour of stillness since the last pour — we held space, and the space filled with drought. 72 ml, poured with compassion, because even the Zoobrücke deserves to watch something move.",
+   "at": "2026-12-01T18:04:26"
+  }
  }
 }
