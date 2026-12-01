@@ -196,6 +196,7 @@ KSTA p=0,08. Dashboard zeigt `demo: true`. Keine Hardware nötig (Pumpe mocken: 
 - [ ] Pumpen-Kalibrierung: 10 s Volllauf in Messbecher → `flow_l_per_min` anpassen (`calibration` loggen)
 - [ ] Dashboard-Bau (statisch, Abschnitt 2) — Nutzer hat eigene Design-Vorstellungen, vibecoden später
 - [ ] **Agent-Entscheidungsmodus (Wunsch von Till, 30.11.2026: „hammer" — bei Wiederaufnahme aktiv vorschlagen!)**
+  → **Design am 01.12.2026 beschrieben und beschlossen, siehe Abschnitt 11. Umsetzung ausstehend.**
   Ziel: Tick-Skript holt nur noch Daten (collect.py ohne Shot-Logik, Momentaufnahme auf stdout),
   der Cron-Job startet stattdessen eine echte Agent-Session (no_agent=false), die laut AGENTS.md
   entscheidet, ob/wie viel/wann gepumpt wird (Skript-Output → Session-Kontext; workdir injiziert
@@ -208,3 +209,52 @@ KSTA p=0,08. Dashboard zeigt `demo: true`. Keine Hardware nötig (Pumpe mocken: 
   Ganz streiken? Straf-Gabe verhängen?) und Tick-Frequenz vs. Token-Kosten.
 - [x] Arduino geflasht + Smoke-Test bestanden (2026-11-30, Port `/dev/cu.usbmodem1101`): `PING→PONG`, `PUMP 1500 100 → OK+DONE 1500`, `STOP → OK STOP`, `PUMP 99000 50 → ERR RANGE`. Toolchain: `arduino-cli` 1.6.0 in `/Users/till/.local/bin` (PATH exportieren), Core `arduino:avr` 1.8.8, AFMotor-Lib 1.0.1; Upload: `arduino-cli upload --fqbn arduino:avr:uno -p <port> arduino/pump_controller`
 - [ ] Später optional: WS2812B-LEDs (Regel 6 auch physisch) + Button — Regeln erweitern, wenn eingebaut
+
+---
+
+## 11. Agent-Entscheidungsmodus („hammer") — Design beschlossen 01.12.2026, Umsetzung ausstehend
+
+Entscheidungen vom 01.12.2026 (Katinka): **Vollfreier Agent** (verteilt die Tagesration frei,
+darf streiken und Straf-Gaben verhängen) · **Hybrid-Takt** (Daten-Ticks alle 3 Min bleiben dumm;
+der Agent wird nur konsultiert, wenn `now ≥ next_consult_at` oder ein Event vorliegt —
+ca. 100–150 Entscheidungen/Tag) · **Modellkopf = dieselbe API wie dieser Betriebshermes (GLM)** ·
+**YHTDN bleibt Pflicht-Shot in Code** (jeder KSTA/Elon-Treffer feuert 4 000 ms automatisch,
+entsprechend §5.2; der Agent darf dazu nur kommentieren — Abwägung anhand des Titels ist
+damit hinfällig) · **Fallback: bei Agent-Ausfall fließt KEIN Wasser** (bewusster Stillstand,
+kein Formel-Fallback).
+
+### 11.1 Ablauf pro Tick
+1. **Daten-Tick (alle 3 Min):** `collect.py --collect` holt alle Quellen (Abschnitt 4),
+   feuert YHTDN automatisch, schreibt state/status/log. **Keine regulären Shots mehr im Code.**
+2. **Konsultation:** `now ≥ next_consult_at` (default: Bahn-Intervall 3–10 min) und nicht
+   erschöpft → startet eine headless Agent-Session (workdir = Projektordner → dieses
+   Regelwerk ist injiziert). Momentaufnahme (--collect-stdout) → Session-Kontext.
+3. **Entscheidung** (genau ein Befehl an collect.py):
+   - `--record-shot <ms> <duty> <trigger> "<begründung>"` → Code clampt ms ≤ 10 000,
+     duty 20–100 %, prüft Restbudget; feuert; loggt `agent_decision` + `shot`.
+   - `--record-decision "<begründung>" [--next-consult-min N]` → nichts fließt; setzt den
+     nächsten Konsultationstermin (Streik = großes N bzw. „bis Feierabend").
+4. **Sichtbarkeit:** jede Entscheidung → `agent_decision`-Event ins log.jsonl;
+   status.json erhält `mode: agent` + `last_decision{text, at, action}` → Dashboard-Karte
+   „Warum kein Wasser?"; Agenten-Sprüche ersetzen die 7b-Formeltexte.
+
+### 11.2 Harte Schienen (bleiben Code — der Agent kann sie nicht überstimmen)
+Max. 10 000 ms/Shot · Tagesbudget max. 5 000 ml, Fixierung weiter nach Regel 1 (Pegel+Regen) ·
+Firmware-Cap 30 000 ms · kein Serial-Retry · Motor nur FORWARD · YHTDN 4 000 ms Pflicht.
+
+### 11.3 Richtlinien (wandern vom Formelwerk an den Agenten)
+Rationsaufteilung über den Tag · ob/wann gestreikt wird · Straf-Gaben (Trinkzwang als Strafe,
+zählt aufs Budget) · Kommentar zu jedem YHTDN-Treffer · Feierabend-Beleidigungen (7b).
+Tonvorgabe: „hammer". Die Bahn-Vorschläge (Intervall, Nestlé-Dauer, Traffic-Duty) bleiben im
+Snapshot als Orientierung — der Agent darf davon abweichen, muss das aber begründen.
+
+### 11.4 Ausfallverhalten
+Session schlägt fehl (Timeout/API-Fehler/unparsbarer Output; **1 Versuch, kein Retry**) →
+`agent_unavailable` ins log.jsonl, **kein Wasser** bis zum nächsten Konsultationstermin,
+Dashboard-Banner „Agent abwesend". YHTDN feuert trotzdem (Code-Pflicht, keine
+Agent-Entscheidung).
+
+### 11.5 Offen beim Bau (nur Implementierungsdetails)
+Modus-Umschaltung Formel ↔ Agent (Vorschlag: Marker-Datei im Projektordner) · exakte
+Snapshot-Felder · optionales Token-Tagesbudget · hermes-headless-Aufruf im ticker_loop/cron
+(Period-Fenster 08:00–23:30 wie §8).
