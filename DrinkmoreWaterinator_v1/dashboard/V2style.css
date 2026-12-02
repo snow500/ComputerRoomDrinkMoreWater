@@ -1,0 +1,386 @@
+/* =========================================================
+   DrinkMoreWaterinator — V2 layout (generic styling for now;
+   colours + fonts get tuned later)
+   ========================================================= */
+
+:root {
+  /* blues (also used by the script: gauge, pie, doughnut) */
+  --sky:    #8fd0f5;   /* light blue  — traffic "free", Elon lit */
+  --blue:   #1197db;   /* widget titles, main accent */
+  --deep:   #0361ae;   /* AI message */
+  --navy:   #0b3a78;   /* dark blue   — traffic "gridlock", Elon idle */
+  --cyan:   #3cc3d6;
+  --violet: #6b7fd7;
+  --pink:   #d77fb8;
+  --ink:    #0b2442;   /* body text */
+  --muted:  #5b6b80;
+
+  --bg:     #f2f6fa;
+  --card:   #ffffff;
+  --line:   #d9e3ee;
+  --water:  rgba(17, 151, 219, .22);
+
+  --gap: clamp(8px, .9vw, 14px);
+  --radius: 22px;
+
+  /* Rhine widget: fixed water height (does not follow the data) */
+  --rhine-level: 55%;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  padding: clamp(10px, 1.2vw, 18px);
+  /* "dry" area above the water; the water itself is drawn in .waterworld */
+  background: #bfe6f7 linear-gradient(to bottom, #d9f2fc, #b5e1f5) fixed;
+  color: var(--ink);
+}
+
+/* animated water background (canvas added by the script).
+   Height follows --water-level = how much is still left to drink */
+.waterworld {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.waterworld canvas { display: block; width: 100%; height: 100%; }
+/* no WebGL → simple flat water as fallback */
+.waterworld.flat {
+  top: auto;
+  height: var(--water-level, 100%);
+  background: linear-gradient(160deg, #6cc7e6, #4b9be6 55%, #2a64c9);
+  transition: height 1.5s ease;
+}
+.waterline { display: none; }
+
+/* ---------- heading ---------- */
+.brand {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(24px, 3vw, 40px);
+  font-weight: 800;
+}
+
+/* ---------- grid ----------
+   left column : daily (big) · temp · traffic
+   top row     : delays · last shot
+   right column: nestlé · elon (small) · rhine · mineral (big)
+   bottom row  : ksta (wide, low) · rain
+   middle      : AI message                                   */
+.dashboard {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: 1.25fr 1.15fr .9fr 1.25fr;
+  grid-template-rows: 1.1fr .7fr 1fr .7fr 1fr;
+  grid-template-areas:
+    "daily   delays lastshot nestle"
+    "daily   ai     ai       elon"
+    "temp    ai     ai       rhine"
+    "traffic ai     ai       mineral"
+    "traffic ksta   rain     mineral";
+}
+
+.widget-daily    { grid-area: daily; }
+.widget-delays   { grid-area: delays; }
+.widget-lastshot { grid-area: lastshot; }
+.widget-nestle   { grid-area: nestle; }
+.widget-elon     { grid-area: elon; }
+.widget-rhine    { grid-area: rhine; }
+.widget-mineral  { grid-area: mineral; }
+.widget-rain     { grid-area: rain; }
+.widget-ksta     { grid-area: ksta; }
+.widget-traffic  { grid-area: traffic; }
+.widget-temp     { grid-area: temp; }
+.ai-bubble       { grid-area: ai; }
+
+/* ---------- cards ---------- */
+.card {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(10px, 1.1vw, 16px);
+  border-radius: var(--radius);
+  overflow: hidden;
+  /* liquid glass: mostly clear, light tint, soft shadow */
+  background: rgba(255, 255, 255, .14);
+  box-shadow: 0 8px 28px rgba(0, 30, 60, .22);
+  /* fallback for non-Chromium browsers (script replaces it in Chrome) */
+  backdrop-filter: blur(10px) saturate(1.4);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+}
+
+/* widget name: upper left, blue, bolder than the rest */
+.card h2 {
+  position: relative;
+  z-index: 2;
+  margin: 0 0 6px;
+  color: var(--blue);
+  font-weight: 800;
+  font-size: clamp(13px, 1.25vw, 17px);
+  line-height: 1.25;
+}
+
+.big-value {
+  margin-top: auto;
+  font-weight: 600;
+  font-size: clamp(22px, 2.6vw, 40px);
+  line-height: 1;
+  white-space: nowrap;
+}
+.unit { font-size: .5em; margin-left: .12em; }
+
+/* ---------- 1. daily water: big number, doughnut under it ---------- */
+.widget-daily .big-value {
+  margin-top: 4px;
+  font-size: clamp(40px, 4.6vw, 68px);
+}
+.donut {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 8px;
+}
+.donut svg { height: 100%; max-width: 100%; }
+.donut-label { fill: var(--ink); font-size: 16px; font-weight: 600; }
+/* script draws the track white — make it visible on a white card */
+.donut circle:first-child { stroke: var(--line); }
+
+/* ---------- 2. last shot / 7. delays: small number widgets ---------- */
+.widget-lastshot .big-value,
+.widget-delays .big-value { margin-top: auto; }
+
+/* ---------- 3. rhine level: static pole + water ---------- */
+.widget-rhine h2 { background: none; }
+.pole-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+/* water filling the whole widget up to the mark */
+.pole-wrap::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: var(--rhine-level);
+  background: var(--water);
+  border-top: 2px solid var(--blue);
+}
+.pole-scale { display: none; }          /* no moving scale */
+.pole {
+  position: absolute;
+  left: 58%;
+  top: 0;
+  bottom: 0;
+  width: 20px;
+  background:
+    repeating-linear-gradient(to top, var(--ink) 0 2px, transparent 2px 14px) left / 8px 100% no-repeat,
+    #fff;
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+}
+/* script sets these inline — !important keeps them fixed */
+.pole-water { display: none !important; }
+.pole-mark {
+  position: absolute;
+  left: calc(58% + 26px);
+  bottom: var(--rhine-level) !important;
+  transform: translateY(-6px);          /* sits just above the waterline */
+  font-weight: 600;
+  font-size: clamp(14px, 1.4vw, 20px);
+  white-space: nowrap;
+}
+
+/* ---------- 4. rain: water glasses ---------- */
+.glasses {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 0;
+}
+.glass {
+  position: relative;
+  width: clamp(14px, 1.6vw, 24px);
+  height: 70%;
+  max-height: 60px;
+  border: 2px solid var(--muted);
+  border-top: none;
+  border-radius: 0 0 5px 5px;
+  overflow: hidden;
+}
+.glass i {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 0;
+  background: var(--blue);
+}
+.rain-mm { font-size: 13px; color: var(--muted); }
+.rain-mm b { color: var(--ink); font-size: 16px; }
+
+/* ---------- 5. temperature ---------- */
+/* uses .big-value */
+
+/* ---------- 6. nestlé: graph, then CHF under it ---------- */
+.spark { flex: 1; min-height: 0; }
+.spark svg { width: 100%; height: 100%; display: block; }
+.spark-line { fill: none; stroke: var(--deep); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.spark-area { fill: var(--water); stroke: none; }
+.chf { margin-top: 4px; font-weight: 600; font-size: clamp(16px, 1.6vw, 24px); }
+
+/* ---------- 8. traffic gauge ---------- */
+.gauge {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.gauge svg { width: 100%; max-height: 100%; }
+.needle { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.traffic-label { text-align: center; font-weight: 600; text-transform: capitalize; }
+
+/* ---------- 9. KSTA: one drop per "wasser" ---------- */
+.drops {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+  gap: 6px;
+  overflow: hidden;
+}
+.drop { width: clamp(28px, 2.6vw, 40px); height: clamp(28px, 2.6vw, 40px); fill: var(--blue); }
+.drops-note { font-size: 12px; color: var(--muted); text-align: center; }
+
+/* ---------- 10. elon: dot in the centre ---------- */
+.dot-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.musk-dot {
+  width: clamp(16px, 1.8vw, 26px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--navy);
+  transition: background .3s;
+}
+.musk-dot.lit { background: var(--sky); }
+
+/* ---------- 11. mineral intake: pie ---------- */
+.pie-flex {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pie-box { flex: 1 1 50%; min-width: 0; height: 100%; display: flex; align-items: center; }
+.pie-box svg { width: 100%; max-height: 100%; }
+.pie-legend {
+  flex: 1 1 50%;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  display: grid;
+  gap: 4px;
+}
+.pie-legend li { display: grid; grid-template-columns: 10px auto; column-gap: 6px; align-items: center; }
+.pie-legend i { width: 10px; height: 10px; border-radius: 2px; grid-row: span 2; }
+.pie-legend span { grid-column: 2; color: var(--muted); }
+
+/* ---------- AI message: diffused oval, no hard bubble ---------- */
+.ai-bubble {
+  position: relative;
+  z-index: 1;                       /* faded edge may lie over neighbouring widgets */
+  pointer-events: none;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 clamp(24px, 4vw, 64px);
+}
+.ai-bubble::before {
+  content: "";
+  position: absolute;
+  inset: 2.5%;                      /* ellipse covers ~95% of the middle area */
+  border-radius: 50%;
+  background: radial-gradient(ellipse closest-side at center,
+              rgba(96, 150, 205, .50) 0%,
+              rgba(96, 150, 205, .42) 60%,
+              rgba(96, 150, 205, .22) 85%,
+              transparent 100%);
+  filter: blur(18px);               /* soft edge, spills slightly over widget borders */
+  z-index: -1;
+}
+.ai-bubble p {
+  margin: 0;
+  max-width: 680px;
+  color: var(--deep);
+  font-weight: 800;
+  font-size: clamp(18px, 1.9vw, 30px);
+  line-height: 1.35;
+}
+
+/* ---------- small corner tags (script toggles them) ---------- */
+.mini-tag {
+  display: none;
+  position: fixed;
+  right: 12px;
+  bottom: 10px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  background: var(--line);
+  color: var(--muted);
+}
+.mini-tag.error { left: 12px; right: auto; background: #ffd9d6; color: #8a1c12; }
+
+/* ---------- smaller screens ---------- */
+@media (max-width: 1100px) {
+  body { height: auto; }
+  .dashboard {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: none;
+    grid-auto-rows: minmax(160px, auto);
+    grid-template-areas:
+      "daily    daily"
+      "delays   lastshot"
+      "nestle   elon"
+      "ai       ai"
+      "temp     rhine"
+      "traffic  rain"
+      "ksta     ksta"
+      "mineral  mineral";
+  }
+}
+@media (max-width: 640px) {
+  .dashboard {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "daily" "delays" "lastshot" "nestle" "elon" "ai"
+      "temp" "rhine" "traffic" "rain" "ksta" "mineral";
+  }
+}

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>DrinkMoreWaterinator</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="V2style.css">
 </head>
 <body>
 
@@ -117,10 +117,13 @@ function renderDoughnut(pct) {
 }
 
 /* ---------- rain: water glasses ---------- */
+const RAIN_GLASSES = 6;
+const RAIN_MAX_MM = 50;                              // 50 mm in 24 h = all glasses full
+const MM_PER_GLASS = RAIN_MAX_MM / RAIN_GLASSES;     // ≈ 8.3 mm per glass
 function buildGlasses() {
   const box = $('glasses');
   box.innerHTML = '';
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < RAIN_GLASSES; i++) {
     const g = document.createElement('div');
     g.className = 'glass';
     g.innerHTML = '<i></i>';
@@ -130,19 +133,24 @@ function buildGlasses() {
 function renderRain(mm) {
   let rem = Number(mm) || 0;
   document.querySelectorAll('#glasses .glass i').forEach(f => {
-    f.style.height = (clamp(rem / 5, 0, 1) * 100) + '%';   // 5 mm per glass
-    rem -= 5;
+    f.style.height = (clamp(rem / MM_PER_GLASS, 0, 1) * 100) + '%';
+    rem -= MM_PER_GLASS;
   });
 }
 
 /* ---------- nestlé: sparkline (fake, biased to look bad) ---------- */
 function nestleInit(price) {
   if (nestlePts.length) return;
-  const start = price * 1.045;
-  let v = start;
-  for (let i = 0; i < 22; i++) {
-    v -= (start - price) / 22 * (0.55 + Math.random() * 0.9);
-    nestlePts.push(v);
+  // random walk with uneven steps (sometimes a bigger jump),
+  // pinned so it starts ~4.5 % higher and ends at today's price
+  const start = price * 1.045, n = 22;
+  const walk = [0];
+  for (let i = 1; i <= n; i++) {
+    const jump = Math.random() < 0.2 ? 2.2 : 1;
+    walk.push(walk[i - 1] + (Math.random() - 0.5) * 2 * price * 0.011 * jump);
+  }
+  for (let i = 0; i < n; i++) {
+    nestlePts.push(start + (price - start) * i / n + walk[i] - walk[n] * i / n);
   }
   nestlePts.push(price);
 }
@@ -321,6 +329,351 @@ buildGlasses();
 buildPole();
 tick();
 setInterval(tick, 2000);
+</script>
+
+<script>
+/* =========================================================
+   Animated water background (WebGL)
+   Cartoon pool water: blue gradient, light caustic web between
+   rounded cells, darker offset shadows, a few bubbles.
+   Height = --water-level (set by renderStatus: 100 % − progress),
+   so the water sinks the more has been drunk.
+   ========================================================= */
+(function waterBackground() {
+  const host = document.querySelector('.waterworld');
+  const canvas = document.createElement('canvas');
+  const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
+  if (!gl) { host.classList.add('flat'); return; }
+  host.appendChild(canvas);
+
+  const VERT = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
+  const FRAG = `
+    precision highp float;
+    uniform vec2  uRes;
+    uniform float uTime;
+    uniform float uLevel;     // 0..1, share of the screen filled from the bottom
+    uniform float uScale;     // cell size in px
+    uniform float uDpr;       // device pixel ratio (for px sizes)
+
+    vec2 hash2(vec2 p) {
+      p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+      return fract(sin(p) * 43758.5453);
+    }
+    float hash1(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 15731.743); }
+    float vnoise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      vec2 u = f * f * (3. - 2. * f);
+      return mix(mix(hash1(i), hash1(i + vec2(1, 0)), u.x),
+                 mix(hash1(i + vec2(0, 1)), hash1(i + vec2(1, 1)), u.x), u.y);
+    }
+
+    vec2 cellPoint(vec2 id, float t) {
+      vec2 o = hash2(id);
+      return .5 + .38 * sin(t + 6.2831 * o);             // slowly wandering points
+    }
+    // x = distance to own point, y = "border" value: smooth-min distance to the
+    // other points minus own distance. The smooth-min rounds the cell corners
+    // (blobby cells like in the references instead of straight Voronoi edges).
+    vec4 cells(vec2 p, float t) {
+      vec2 n = floor(p), f = fract(p);
+      float F1 = 8.; vec2 nearest = vec2(0.);
+      for (int j = -1; j <= 1; j++)
+      for (int i = -1; i <= 1; i++) {
+        vec2 g = vec2(float(i), float(j));
+        float d = length(g + cellPoint(n + g, t) - f);
+        if (d < F1) { F1 = d; nearest = g; }
+      }
+      float k = 11., s = 0.;
+      for (int j = -2; j <= 2; j++)
+      for (int i = -2; i <= 2; i++) {
+        vec2 g = nearest + vec2(float(i), float(j));
+        if (i == 0 && j == 0) continue;
+        float d = length(g + cellPoint(n + g, t) - f);
+        s += exp(-k * d);
+      }
+      float other = -log(s) / k;
+      return vec4(F1, other - F1, 0., 0.);
+    }
+
+    vec2 warp(vec2 p, float t) {                       // organic, wobbly cell shapes
+      return p + .5 * vec2(vnoise(p * .9 + t * .15) - .5, vnoise(p * .9 + 7.3 - t * .12) - .5);
+    }
+
+    void main() {
+      vec2 frag = gl_FragCoord.xy;
+      float t = uTime;
+
+      float px = uDpr;
+      // --- surface line, gently waving ---
+      float surf = uLevel * uRes.y
+                 + 6. * px * sin(frag.x / px * .006 + t * .7)
+                 + 2. * px * sin(frag.x / px * .017 - t * 1.0);   // long, calm waves
+      if (frag.y > surf + 1.5 * px) { gl_FragColor = vec4(0.); return; }
+
+      vec2 p = frag / uScale + vec2(t * .025, t * .018);
+      vec2 q = warp(p, t);
+      float ct = t * .35;
+
+      // light caustic web: thin where cells meet, wider at junctions
+      vec4 c  = cells(q, ct);
+      float edge = c.y;
+      float w  = .025 + .045 * vnoise(q * 1.7 + t * .2);
+      float aa = fwidthSafe(edge);
+
+      // darker shadow web, offset down-right
+      vec4 cs = cells(warp(p + vec2(-.10, .13), t), ct);
+      float edgeS = cs.y;
+
+      // colours: mix of both references, dark at the bottom → light at the surface
+      vec3 deep  = vec3(.10, .29, .66);
+      vec3 mid   = vec3(.28, .60, .90);
+      vec3 turq  = vec3(.47, .82, .92);
+      float g = clamp(frag.y / max(surf, 1.) + .10 * (vnoise(p * .3) - .5), 0., 1.);
+      vec3 base  = mix(deep, mid, smoothstep(.0, .55, g));
+      base       = mix(base, turq, smoothstep(.55, 1., g));
+      // soft lighter blobs inside the cells
+      base = mix(base, base * 1.10 + .03, smoothstep(.35, .15, c.x) * .35);
+
+      vec3 shadow = base * .74;
+      vec3 light  = vec3(.88, .98, 1.);
+
+      vec3 col = base;
+      col = mix(col, shadow, 1. - smoothstep(w * 1.6, w * 1.6 + aa, edgeS));
+      col = mix(col, light,  1. - smoothstep(w, w + aa, edge));
+
+      // a few bubbles
+      vec2 cellId = floor(q);
+      float bh = hash1(cellId + 3.1);
+      if (bh > .55) {
+        vec2 bp = hash2(cellId + 9.7) * .6 + .2;
+        float bd = length(fract(q) - bp);
+        float br = .035 + .03 * hash1(cellId + 1.7);
+        col = mix(col, light, 1. - smoothstep(br, br + aa, bd));
+      }
+
+      // --- surface band: the water's edge seen from the side ---
+      float below = (surf - frag.y) / px;                   // css px under the surface
+      float fx = frag.x / px;
+      // soft glow just under the surface — no hard lines, so the glass
+      // widgets don't bend a sharp band into odd shapes
+      float bandH = 60. + 10. * sin(fx * .012 + t * .5);
+      vec3 surfCol = mix(turq, light, .5);
+      col = mix(col, surfCol, (1. - smoothstep(0., bandH, below)) * .75);
+      // thin, gentle highlight right at the top
+      col = mix(col, light, (1. - smoothstep(0., 4., below)) * .5);
+
+      // --- fade: softer contrast + paler colours so the widgets stay in front ---
+      const float FADE = .5;                               // 0 = full colour, 1 = very washed out
+      col = mix(col, base, FADE * .55);                    // web / shadows less contrasty
+      col = mix(col, vec3(.80, .92, .98), FADE * .45);     // towards a pale blue
+
+      float alpha = 1. - smoothstep(surf - 8. * px, surf + 1.5 * px, frag.y);   // soft top edge
+      gl_FragColor = vec4(col * alpha, alpha);
+    }`.replace('float aa = fwidthSafe(edge);', 'float aa = 1.6 / uScale;');
+
+  const sh = (type, src) => {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  };
+  let prog;
+  try {
+    prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  } catch (e) {
+    console.error('water shader:', e);
+    canvas.remove(); host.classList.add('flat'); return;
+  }
+  gl.useProgram(prog);
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'p');
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+  const U = n => gl.getUniformLocation(prog, n);
+  const uRes = U('uRes'), uTime = U('uTime'), uLevel = U('uLevel'), uScale = U('uScale'), uDpr = U('uDpr');
+
+  const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+  const resize = () => {
+    canvas.width = Math.round(innerWidth * DPR);
+    canvas.height = Math.round(innerHeight * DPR);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  };
+  resize();
+  addEventListener('resize', resize);
+
+  const targetLevel = () => {
+    const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--water-level'));
+    return Number.isFinite(v) ? Math.min(Math.max(v / 100, 0), 1) : 1;
+  };
+  let level = targetLevel(), last = 0;
+  const t0 = performance.now();
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (now - last < 33) return;                       // ~30 fps is plenty for slow water
+    last = now;
+    level += (targetLevel() - level) * 0.04;           // sink smoothly
+    gl.uniform2f(uRes, canvas.width, canvas.height);
+    gl.uniform1f(uTime, (now - t0) / 1000 * 0.35);     // slow motion
+    gl.uniform1f(uLevel, level);
+    gl.uniform1f(uScale, 95 * DPR);                    // cell size (smaller = more cells)
+    gl.uniform1f(uDpr, DPR);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+
+<script>
+/* =========================================================
+   Liquid glass for the widgets (after the ekino article
+   "Liquid Glass in CSS (and SVG)"):
+   - displacement map = horizontal red gradient + vertical green gradient
+     (acts like a lens over the whole widget)
+   - a blurred neutral-grey rounded rect masks the middle, so the
+     bending fades in smoothly towards the edges
+   - R / G / B displaced by slightly different amounts (chromatic aberration)
+   - specular rim light at 60° on top
+   Chromium only: SVG filter as backdrop-filter. Other browsers keep
+   the CSS blur fallback from V2style.css.
+   ========================================================= */
+const GLASS = {
+  bezelFrac: 0.25,      // width of the bending edge = 1/4 of the card's half-size (smaller side)
+  strength: 1.0,        // lens strength (100 %)
+  aberration: 0.06,     // extra displacement per colour channel (G +6 %, B +12 %)
+  softBlur: 0.6,        // px, hides the pixelated look of feDisplacementMap
+  specAngleDeg: 60,     // light direction for the specular rim
+  specOpacity: 0.5,
+};
+
+// distance to the edge of a rounded rect + outward normal
+function edgeInfo(px, py, w, h, r) {
+  const qx = Math.abs(px - w / 2) - (w / 2 - r);
+  const qy = Math.abs(py - h / 2) - (h / 2 - r);
+  const sx = Math.sign(px - w / 2) || 1, sy = Math.sign(py - h / 2) || 1;
+  if (qx > 0 && qy > 0) {
+    const len = Math.hypot(qx, qy);
+    return { dist: r - len, nx: sx * qx / len, ny: sy * qy / len };
+  }
+  return qx > qy
+    ? { dist: r - qx, nx: sx, ny: 0 }
+    : { dist: r - qy, nx: 0, ny: sy };
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2)));
+}
+
+function buildGlassMaps(w, h, r) {
+  const bezel = Math.max(6, Math.min(w, h) / 2 * GLASS.bezelFrac);
+  const mk = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+  /* --- displacement map --- */
+  const dC = mk(), d = dC.getContext('2d');
+  d.fillStyle = 'rgb(0,0,128)';
+  d.fillRect(0, 0, w, h);
+  d.globalCompositeOperation = 'lighter';
+  // red: left edge pulls from the right, right edge from the left (lens)
+  const gx = d.createLinearGradient(0, 0, w, 0);
+  gx.addColorStop(0, 'rgb(255,0,0)'); gx.addColorStop(1, 'rgb(0,0,0)');
+  d.fillStyle = gx; d.fillRect(0, 0, w, h);
+  // green: top edge pulls from below, bottom edge from above
+  const gy = d.createLinearGradient(0, 0, 0, h);
+  gy.addColorStop(0, 'rgb(0,255,0)'); gy.addColorStop(1, 'rgb(0,0,0)');
+  d.fillStyle = gy; d.fillRect(0, 0, w, h);
+  // neutral grey mask over the middle, blurred → smooth fade towards the edges
+  d.globalCompositeOperation = 'source-over';
+  d.filter = `blur(${(bezel / 2).toFixed(1)}px)`;
+  d.fillStyle = 'rgb(128,128,128)';
+  roundRect(d, bezel * .6, bezel * .6, w - bezel * 1.2, h - bezel * 1.2, Math.max(0, r - bezel * .6));
+  d.fill();
+  d.filter = 'none';
+
+  /* --- specular rim light --- */
+  const a = GLASS.specAngleDeg * Math.PI / 180;
+  const lx = Math.cos(a), ly = -Math.sin(a);               // screen y points down
+  const sC = mk(), s = sC.getContext('2d');
+  const sImg = s.createImageData(w, h);
+  const rim = bezel * .6;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const e = edgeInfo(x + .5, y + .5, w, h, r);
+      if (e.dist < 0 || e.dist >= rim) continue;
+      const t = e.dist / rim, i = (y * w + x) * 4;
+      const spec = Math.abs(e.nx * lx + e.ny * ly) ** 2 * (1 - t) ** 2;
+      sImg.data[i] = sImg.data[i + 1] = sImg.data[i + 2] = 255;
+      sImg.data[i + 3] = spec * GLASS.specOpacity * 255;
+    }
+  }
+  s.putImageData(sImg, 0, 0);
+
+  return { disp: dC.toDataURL(), spec: sC.toDataURL(), scale: bezel * 1.6 * GLASS.strength };
+}
+
+const isChromium = !!(navigator.userAgentData && navigator.userAgentData.brands
+  .some(b => /Chromium|Google Chrome|Microsoft Edge/.test(b.brand)));
+
+if (isChromium) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const holder = document.createElementNS(NS, 'svg');
+  holder.setAttribute('width', 0); holder.setAttribute('height', 0);
+  holder.style.position = 'absolute';
+  const defs = document.createElementNS(NS, 'defs');
+  holder.appendChild(defs);
+  document.body.appendChild(holder);
+  document.documentElement.classList.add('liquid-glass');
+
+  const applyGlass = (card, idx) => {
+    const w = Math.round(card.offsetWidth), h = Math.round(card.offsetHeight);
+    if (!w || !h) return;
+    const r = Math.min(parseFloat(getComputedStyle(card).borderTopLeftRadius) || 0, w / 2, h / 2);
+    const m = buildGlassMaps(w, h, r);
+    const id = 'lg-' + idx;
+    let f = document.getElementById(id);
+    if (!f) { f = document.createElementNS(NS, 'filter'); f.id = id; defs.appendChild(f); }
+    f.setAttribute('x', 0); f.setAttribute('y', 0);
+    f.setAttribute('width', w); f.setAttribute('height', h);
+    f.setAttribute('filterUnits', 'userSpaceOnUse');
+    f.setAttribute('color-interpolation-filters', 'sRGB');
+    const s = m.scale, ab = GLASS.aberration;
+    const disp = (k, res) =>
+      `<feDisplacementMap in="SourceGraphic" in2="map" scale="${(s * k).toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="${res}"/>`;
+    const keep = (inp, row, res) =>                    // keep only one colour channel
+      `<feColorMatrix in="${inp}" type="matrix" values="${row}" result="${res}"/>`;
+    f.innerHTML =
+      `<feImage href="${m.disp}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>` +
+      disp(1, 'dR') + disp(1 + ab, 'dG') + disp(1 + 2 * ab, 'dB') +
+      keep('dR', '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0', 'cR') +
+      keep('dG', '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0', 'cG') +
+      keep('dB', '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0', 'cB') +
+      `<feBlend in="cR" in2="cG" mode="screen" result="cRG"/>` +
+      `<feBlend in="cRG" in2="cB" mode="screen" result="refr"/>` +
+      `<feGaussianBlur in="refr" stdDeviation="${GLASS.softBlur}" result="soft"/>` +
+      `<feImage href="${m.spec}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="spec"/>` +
+      `<feComposite in="spec" in2="soft" operator="over"/>`;
+    card.style.backdropFilter = `url(#${id})`;
+  };
+
+  const cards = [...document.querySelectorAll('.card')];
+  const sizes = new Map();
+  const ro = new ResizeObserver(entries => {
+    entries.forEach(en => {
+      const c = en.target, key = c.offsetWidth + 'x' + c.offsetHeight;
+      if (sizes.get(c) === key) return;
+      sizes.set(c, key);
+      applyGlass(c, cards.indexOf(c));
+    });
+  });
+  cards.forEach(c => ro.observe(c));
+}
 </script>
 </body>
 </html>
