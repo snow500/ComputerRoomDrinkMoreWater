@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Space → Pumpe</title>
+<style>
+  .hit {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    height: 300px; border: 2px dashed var(--border); border-radius: 16px;
+    cursor: pointer; user-select: none; gap: 10px; outline: none;
+  }
+  .hit:focus { border-color: var(--accent); border-style: solid; }
+  .big { font-size: 28px; font-weight: 700; color: var(--foreground); }
+  .status { color: var(--muted-foreground); font-size: 13px; }
+  .kbd { border: 1px solid var(--border); border-radius: 6px; padding: 1px 8px; background: var(--card); }
+</style>
+</head>
+<body>
+  <div class="hit" id="hit" tabindex="0">
+    <div class="big">💧 Leertaste drücken</div>
+    <div class="status">Einmal hier klicken (Fokus), dann <span class="kbd">Space</span> — oder einfach klicken.</div>
+    <div class="status" id="log">✅ Shot bestätigt: DONE 2000 @ 18:07:44. Bereit für Space.</div>
+  </div>
+<script>
+  const hit = document.getElementById('hit');
+  const log = document.getElementById('log');
+  let n = 0;
+  function fire() {
+    n++;
+    const ts = new Date().toLocaleTimeString('de-DE');
+    log.textContent = 'Trigger #' + n + ' @ ' + ts + ' gesendet — Agent pumpt…';
+    try { window.hermes.send('Pumpe: 2 Sekunden laufen lassen (Space-Test)'); }
+    catch (e) { log.textContent = 'Fehler: hermes.send nicht verfügbar (' + e.message + ')'; }
+  }
+  hit.addEventListener('click', fire);
+  hit.addEventListener('keydown', e => {
+    if (e.code === 'Space' && !e.repeat) { e.preventDefault(); fire(); }
+  });
+</script>
+</body>
+</html>

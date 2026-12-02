@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DRINKMOREWATERINATOR</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0e1116; --card:#1a1f29; --txt:#e8eaed; --dim:#8b93a1; --acc:#4fc3f7; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--txt); font-family: -apple-system, "Segoe UI", sans-serif;
+         padding: 16px; }
+  h1 { font-size: 18px; letter-spacing: 3px; color: var(--acc); margin-bottom: 4px; }
+  .sub { color: var(--dim); font-size: 12px; margin-bottom: 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  .card { background: var(--card); border-radius: 12px; padding: 12px 14px; }
+  .card h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim);
+             margin-bottom: 6px; }
+  .big { font-size: 22px; font-weight: 600; }
+  .small { font-size: 12px; color: var(--dim); }
+  .bar { height: 14px; background: #2a3140; border-radius: 7px; overflow: hidden; margin: 8px 0; }
+  .bar > div { height: 100%; background: linear-gradient(90deg,#4fc3f7,#81d4fa); width: 0%;
+               transition: width .6s; }
+  .pump { font-size: 40px; text-align: center; min-height: 52px; }
+  .pump.on { animation: shake .3s infinite; }
+  @keyframes shake { 0%{transform:translateY(0)} 50%{transform:translateY(-4px)} 100%{transform:translateY(0)} }
+  .banner { background: #7b1f1f; padding: 12px; border-radius: 12px; margin-bottom: 10px;
+            display: none; font-weight: 600; }
+  .banner.show { display: block; }
+  .banner.done { background: #1f5c33; }
+  .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px; }
+  .err { color: #ff8a80; font-size: 11px; }
+  .intake { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0;
+            border-bottom: 1px dashed #2a3140; }
+  .intake:last-of-type { border-bottom: none; }
+  .intake b { font-weight: 600; }
+  .intake span:first-child { color: var(--dim); }
+</style>
+</head>
+<body>
+  <h1>DRINKMOREWATERINATOR</h1>
+  <div class="sub" id="clock">–</div>
+
+  <div class="banner" id="insult"></div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Daily budget (Rhine + rain)</h3>
+      <div class="big"><span id="consumed">0</span> / <span id="budget">0</span> L</div>
+      <div class="bar"><div id="prog"></div></div>
+      <div class="small" id="budgetsrc">–</div>
+    </div>
+
+    <div class="card">
+      <h3>Pump</h3>
+      <div class="pump" id="pump">💧</div>
+      <div class="small" id="pumpinfo">off</div>
+    </div>
+
+    <div class="card">
+      <h3>Agent commentary · Why no water?</h3>
+      <div class="small" id="decision" style="color:var(--txt); font-size:13px; margin-bottom:4px;">–</div>
+      <div class="small" id="decisionmeta">–</div>
+    </div>
+
+    <div class="card">
+      <h3 id="shotlabel">Next regular shot</h3>
+      <div class="big"><span id="nextshot">–</span> s</div>
+      <div class="small">Interval: <span id="interval">–</span> min ·
+        Duration: <span id="dur">–</span> s @ <span id="duty">–</span> %</div>
+    </div>
+
+    <div class="card">
+      <h3>Rhine level, Cologne</h3>
+      <div class="big"><span id="pegel">–</span> cm</div>
+      <div class="small" id="pegelsrc">–</div>
+    </div>
+
+    <div class="card">
+      <h3>Rain at the random location (24h)</h3>
+      <div class="big"><span id="rain">–</span> mm</div>
+      <div class="small" id="place">–</div>
+    </div>
+
+    <div class="card">
+      <h3>Temperature at the random location</h3>
+      <div class="big"><span id="temp">–</span> °C <span class="dot" id="coldot"></span> <span id="colorname"></span></div>
+      <div class="small">Rule 6 (LEDs later)</div>
+    </div>
+
+    <div class="card">
+      <h3>Nestlé share price</h3>
+      <div class="big"><span id="nestle">–</span> CHF</div>
+      <div class="small">Δ since last trigger: <span id="nestledelta">–</span> %</div>
+    </div>
+
+    <div class="card">
+      <h3>Delayed trains at Cologne Hbf</h3>
+      <div class="big"><span id="delays">–</span></div>
+      <div class="small">→ interval <span id="delaysmap">–</span> min</div>
+    </div>
+
+    <div class="card">
+      <h3>Zoo bridge traffic</h3>
+      <div class="big" id="traffic">–</div>
+      <div class="small">→ pressure <span id="trafficmap">–</span> %</div>
+    </div>
+
+    <div class="card">
+      <h3>"You have to drink now!"</h3>
+      <div class="big"><span id="yhtdn">0</span> ×</div>
+      <div class="small">KSTA: <span id="ksta">–</span> · Elon: <span id="musk">–</span></div>
+    </div>
+
+    <div class="card">
+      <h3>Microplastics intake</h3>
+      <div class="big"><span id="micro">–</span> particles</div>
+      <div class="small">tied to water dispensed · yes, that high · (invented data)</div>
+    </div>
+
+    <div class="card">
+      <h3>Minerals &amp; substances</h3>
+      <div class="intake"><span>Calcium</span><b id="ca">–</b></div>
+      <div class="intake"><span>Sodium</span><b id="na">–</b></div>
+      <div class="intake"><span>Fluoride</span><b id="f">–</b></div>
+      <div class="intake"><span>Chlorine</span><b id="cl">–</b></div>
+      <div class="intake"><span>Urine traces</span><b id="urine">–</b></div>
+      <div class="intake"><span>Cocaine</span><b id="coke">–</b></div>
+      <div class="small" style="margin-top:6px;">tied to water dispensed · (invented data)</div>
+    </div>
+  </div>
+
+<script>
+function get(id) { return document.getElementById(id); }
+function esc(s) { return s == null ? "–" : String(s); }
+
+// Countdown runs locally every second; target = server time + remaining seconds (absolute,
+// correct even when status.json gets stale between ticks).
+let nextShotTarget = null;
+let lastStatus = null;
+
+function renderCountdown() {
+  const el = get("nextshot");
+  if (lastStatus && lastStatus.exhausted) { el.textContent = "Done for today"; return; }
+  if (nextShotTarget == null) { el.textContent = "–"; return; }
+  const rest = Math.round((nextShotTarget - Date.now()) / 1000);
+  el.textContent = rest > 0 ? rest : "any second…";
+}
+
+async function tick() {
+  try {
+    const s = await (await fetch("status.json?t=" + Date.now())).json();
+    const i = s.inputs || {};
+    lastStatus = s;
+    const agent = s.agent || {};
+    const isAgent = s.mode === "agent";
+
+    get("clock").textContent = "Updated: " + s.now + " · Day " + (s.day || "–")
+      + (s.demo ? " · DEMO" : "") + (isAgent ? " · 🧠 AGENT MODE" : " · Formula mode");
+
+    const b = get("insult");
+    if (s.exhausted) { b.className = "banner done show";
+      b.textContent = "Daily budget reached. Water is closed until midnight. Thirst is your reward.";
+    } else if (isAgent && agent.available === false) { b.className = "banner show";
+      b.textContent = "🤖 Agent absent — no regular water until the next consultation. YHTDN still fires.";
+    } else if (s.insult_active) { b.className = "banner show"; b.textContent = s.insult_text; }
+    else { b.className = "banner"; }
+
+    get("consumed").textContent = (s.consumed_ml / 1000).toFixed(2);
+    get("budget").textContent = (s.budget_ml / 1000).toFixed(2);
+    get("prog").style.width = Math.min(100, s.progress_pct) + "%";
+    get("budgetsrc").textContent = i.place ? ("Random location: " + i.place) : "–";
+
+    const pe = get("pump");
+    const running = s.pump && s.pump.running;
+    pe.classList.toggle("on", !!running);
+    pe.textContent = running ? "💦" : "💧";
+    get("pumpinfo").textContent = s.last_shot
+      ? "last shot: " + s.last_shot.ml + " ml (" + s.last_shot.trigger + ")"
+      : "off";
+
+    const ld = agent.last_decision;
+    get("decision").textContent = ld ? ld.text
+      : (isAgent ? "The agent takes over at the next consultation."
+                 : "Formula mode: the rules from AGENTS.md section 5 decide.");
+    get("decisionmeta").textContent = ld ? (ld.action + " · " + esc(ld.at)) : "–";
+
+    const serverNow = new Date(s.now).getTime();
+    if (isAgent && typeof agent.next_consult_in_s === "number") {
+      nextShotTarget = serverNow + agent.next_consult_in_s * 1000;
+      get("shotlabel").textContent = "Next agent consultation";
+    } else if (typeof s.next_shot_in_s === "number") {
+      nextShotTarget = serverNow + s.next_shot_in_s * 1000;
+      get("shotlabel").textContent = "Next regular shot";
+    }
+    renderCountdown();
+    get("interval").textContent = esc(s.interval_min);
+    get("dur").textContent = esc(s.shot_duration_s);
+    get("duty").textContent = esc(s.duty_pct);
+
+    get("pegel").textContent = esc(i.pegel_cm);
+    get("pegelsrc").textContent = "budget factor source #1";
+
+    get("rain").textContent = esc(i.rain24_mm);
+    get("place").textContent = esc(i.place);
+
+    get("temp").textContent = esc(i.temp_c);
+    const c = s.color || {};
+    get("coldot").style.background = c.hex || "#8e8e93";
+    get("colorname").textContent = c.name || "";
+
+    get("nestle").textContent = esc(i.nestle_price);
+    get("nestledelta").textContent = esc(i.nestle_delta_pct);
+
+    get("delays").textContent = esc(i.delayed_arrivals);
+    get("delaysmap").textContent = esc(s.interval_min);
+
+    get("traffic").textContent = esc(i.traffic_category);
+    get("trafficmap").textContent = esc(s.duty_pct);
+
+    get("yhtdn").textContent = esc(s.yhtdn_count);
+    const col = s.collectors || {};
+    const kstaV = col.ksta && col.ksta.value;
+    get("ksta").textContent = kstaV
+      ? (kstaV.hit ? ("HIT: " + (kstaV.hit_article || "")) : ("scanning… (" + (kstaV.checked ?? 0) + " new)"))
+      : "–";
+    const muskV = col.musk && col.musk.value;
+    get("musk").textContent = muskV ? (muskV.enabled ? (muskV.synthetic ? "synthetic watch" : "watching") : "offline") : "–";
+
+    // Invented intake data (AGENTS.md §7) — coupled to water dispensed
+    const it = s.intake || {};
+    get("micro").textContent = it.microplastic_particles != null
+      ? Number(it.microplastic_particles).toLocaleString("en-US") : "–";
+    get("ca").textContent = it.calcium_mg != null ? it.calcium_mg + " mg" : "–";
+    get("na").textContent = it.sodium_mg != null ? it.sodium_mg + " mg" : "–";
+    get("f").textContent = it.fluoride_mg != null ? it.fluoride_mg + " mg" : "–";
+    get("cl").textContent = it.chlorine_mg != null ? it.chlorine_mg + " mg" : "–";
+    get("urine").textContent = it.urine_traces_ppm != null ? it.urine_traces_ppm + " ppm" : "–";
+    get("coke").textContent = it.cocaine_ug != null ? it.cocaine_ug + " µg" : "–";
+
+    // Show errors
+    for (const [name, c2] of Object.entries(col)) {
+      if (c2.error) console.warn(name, c2.error);
+    }
+  } catch (err) { console.error(err); }
+}
+tick();
+setInterval(tick, 2000);
+setInterval(renderCountdown, 1000);
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+ "tick_s": 15,
+ "source_interval_s": {"pegel": 60, "rain": 180, "nestle": 30, "trains": 48,
+                       "traffic": 30, "ksta": 600, "musk": 15},
+ "consult_min_min": 1.0,
+ "consult_min_max": 1.25,
+ "budget_ml": 1500,
+ "forced_yhtdn": 2,
+ "forced_first_min": 1.0,
+ "forced_last_min": 13.0,
+ "forced_gap_min": 2.0
+}
