@@ -299,6 +299,8 @@ Agent-Entscheidung).
   Mengen/Takt. Stimmbeispiele stehen im Prompt; dieselbe Stimme gilt für die
   Coach-Banner (§7b).
 - **Treiber:** `tools/agent_tick.sh` (Daten-Tick + fällige Konsultation; ohne Marker →
-  `tick.sh`); `ticker_loop.sh` kennt den Agent-Zweig. Cron-Umstellung: Tick-Job von
-  `tick.sh` auf `agent_tick.sh` legen (Period-Fenster 08:00–23:30 wie §8 bleibt im Treiber).
+  `tick.sh`); `ticker_loop.sh` kennt den Agent-Zweig. **Cron-Umstellung erfolgt am
+  02.12.2026:** Wrapper `~/.hermes/scripts/drinkmorewaterinator_tick.sh` ruft jetzt
+  `agent_tick.sh` auf (still bei Erfolg, laut nur bei PUMP-FEHLER/Crash); Job 07316e417b68
+  ist resumed — Agent-Modus **live**.
 - Offen/optional: Token-Tagesbudget pro Konsultation.
