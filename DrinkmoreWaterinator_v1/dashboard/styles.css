@@ -1,0 +1,400 @@
+/* DrinkMoreWaterinator dashboard */
+
+:root {
+  color-scheme: light;
+  --ink: #0b2442;
+  --ink-soft: rgba(11, 36, 66, .78);
+  --muted: rgba(11, 36, 66, .56);
+  --edge: rgba(255, 255, 255, .76);
+  --cyan: #68e4f0;
+  --sky: #9adcf8;      /* light blue — low traffic */
+  --blue: #1197db;     /* normal blue — medium traffic, widget titles */
+  --deep: #0361ae;     /* medium dark blue — AI message */
+  --navy: #0b3d91;     /* dark blue — high traffic */
+  --violet: #7b64f1;
+  --pink: #f4a6cc;
+  --water-level: 89%;
+  --gap: clamp(8px, .9vw, 13px);
+  --radius: 24px;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  padding: clamp(10px, 1.2vw, 18px);
+  color: var(--ink);
+  font-family: ui-rounded, "SF Pro Rounded", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: linear-gradient(180deg, #effcff 0%, #d6f5ff 46%, #bcebf8 100%);
+}
+
+/* ---------- animated background water (unchanged) ---------- */
+.waterworld, .waterline {
+  position: fixed; left: -8vw; right: -8vw; bottom: 0;
+  pointer-events: none;
+  transition: height .9s cubic-bezier(.2, .8, .2, 1);
+}
+.waterworld {
+  height: var(--water-level);
+  z-index: -4;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 22% 16%, rgba(255,255,255,.52), transparent 15vw),
+    radial-gradient(circle at 80% 22%, rgba(200,250,255,.34), transparent 21vw),
+    linear-gradient(180deg, rgba(139,235,248,.96), rgba(20,162,220,.93) 42%, rgba(2,94,176,.96));
+  box-shadow: inset 0 32px 82px rgba(255,255,255,.38), inset 0 -64px 130px rgba(0,54,126,.32);
+}
+.waterworld:before {
+  content: ""; position: absolute; inset: -28%; opacity: .86;
+  background:
+    repeating-radial-gradient(ellipse at 36% 42%, rgba(255,255,255,.72) 0 1.3px, rgba(255,255,255,.22) 2px 4px, transparent 5px 24px),
+    repeating-radial-gradient(ellipse at 66% 58%, transparent 0 8px, rgba(255,255,255,.46) 9px 11px, transparent 12px 31px);
+  filter: blur(.45px) contrast(1.25);
+  mix-blend-mode: screen;
+  animation: caustics 10s linear infinite;
+}
+.waterworld:after {
+  content: ""; position: absolute; inset: -18%; opacity: .52;
+  background:
+    repeating-linear-gradient(26deg, transparent 0 27px, rgba(255,255,255,.32) 29px 32px, transparent 35px 76px),
+    repeating-linear-gradient(116deg, transparent 0 38px, rgba(235,255,255,.25) 40px 43px, transparent 46px 88px);
+  filter: blur(1px);
+  mix-blend-mode: screen;
+  animation: ripples 6.5s ease-in-out infinite alternate;
+}
+.waterline {
+  height: calc(var(--water-level) + 22px);
+  z-index: -3;
+  background:
+    radial-gradient(86% 36px at 16% 0, rgba(255,255,255,.90), transparent 70%),
+    radial-gradient(92% 44px at 52% 4px, rgba(226,255,255,.62), transparent 74%),
+    radial-gradient(80% 34px at 86% 0, rgba(255,255,255,.76), transparent 68%);
+  opacity: .92;
+  mask: linear-gradient(to bottom, #000 0 70px, transparent 110px);
+  animation: surface 5s ease-in-out infinite alternate;
+}
+@keyframes surface {
+  from { transform: translateX(-2.4vw) translateY(0) scaleX(1.02); }
+  to   { transform: translateX(2.4vw) translateY(9px) scaleX(.98); }
+}
+@keyframes caustics {
+  0%   { transform: translate3d(-3%, -2%, 0) rotate(0deg) scale(1.02); }
+  50%  { transform: translate3d(4%, 3%, 0) rotate(5deg) scale(1.08); }
+  100% { transform: translate3d(-1%, 5%, 0) rotate(9deg) scale(1.03); }
+}
+@keyframes ripples {
+  from { transform: translate3d(-4%, -2%, 0) rotate(-2deg) scale(1.04); }
+  to   { transform: translate3d(5%, 3%, 0) rotate(3deg) scale(1.08); }
+}
+
+/* ---------- heading: centered, nothing beside it ---------- */
+.brand {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(24px, 3vw, 40px);
+  line-height: 1;
+  letter-spacing: -.05em;
+  font-weight: 900;
+}
+
+/* ---------- widget grid ---------- */
+.dashboard {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: 1.1fr .9fr .9fr 1.1fr;
+  grid-template-rows: 1.05fr .85fr 1.05fr 1.3fr;
+  grid-template-areas:
+    "daily    delays   rain   nestle"
+    "daily    lastshot rain   elon"
+    "temp     ai       ai     rhine"
+    "traffic  ksta     ksta   mineral";
+}
+.widget-daily    { grid-area: daily; }
+.widget-delays   { grid-area: delays; }
+.widget-rain     { grid-area: rain; }
+.widget-nestle   { grid-area: nestle; }
+.widget-lastshot { grid-area: lastshot; }
+.widget-elon     { grid-area: elon; }
+.widget-temp     { grid-area: temp; }
+.ai-bubble       { grid-area: ai; }
+.widget-rhine    { grid-area: rhine; }
+.widget-traffic  { grid-area: traffic; }
+.widget-ksta     { grid-area: ksta; }
+.widget-mineral  { grid-area: mineral; }
+
+/* ---------- cards ---------- */
+.card {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(10px, 1.1vw, 16px);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, .34);
+  backdrop-filter: blur(9px) saturate(1.15);
+  -webkit-backdrop-filter: blur(9px) saturate(1.15);
+  box-shadow: 0 18px 60px rgba(0, 61, 125, .10);
+}
+
+/* widget name: upper left, blue, bolder than the widget body */
+.card h2 {
+  margin: 0 0 6px;
+  align-self: flex-start;
+  max-width: 100%;
+  color: var(--blue);
+  font-weight: 800;
+  font-size: clamp(11px, 1.05vw, 14px);
+  line-height: 1.15;
+  letter-spacing: .01em;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.big-value {
+  margin-top: auto;
+  font-weight: 800;
+  font-size: clamp(22px, 2.6vw, 40px);
+  line-height: 1;
+  letter-spacing: -.05em;
+  white-space: nowrap;
+}
+.big-value .unit { margin-left: 3px; color: var(--muted); font-size: .5em; font-weight: 700; }
+.widget-daily .big-value { font-size: clamp(40px, 4.6vw, 68px); }
+.widget-daily .big-value .unit { font-size: .42em; }
+
+svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* daily water doughnut */
+.donut { flex: 1; min-height: 0; margin-top: 4px; }
+.donut-label { fill: var(--ink); font-size: 15px; font-weight: 800; }
+
+/* rain glasses */
+.glasses {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: clamp(5px, .7vw, 10px);
+  padding: 2px 0 4px;
+}
+.glass {
+  position: relative;
+  width: clamp(14px, 1.4vw, 21px);
+  height: 100%;
+  max-height: 150px;
+  border: 2px solid rgba(255, 255, 255, .85);
+  border-top-width: 1px;
+  border-radius: 3px 3px 8px 8px;
+  background: rgba(255, 255, 255, .14);
+  overflow: hidden;
+}
+.glass i {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 0%;
+  background: linear-gradient(180deg, rgba(142,238,248,.95), rgba(44,167,224,.9));
+  transition: height .7s cubic-bezier(.2, .8, .2, 1);
+}
+.rain-mm { margin-top: 4px; color: var(--ink-soft); font-size: clamp(10px, .85vw, 12px); font-weight: 600; }
+.rain-mm b { font-weight: 800; }
+
+/* nestlé sparkline */
+.spark { flex: 1; min-height: 0; }
+.spark-line { fill: none; stroke: var(--deep); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.spark-area { fill: rgba(3, 97, 174, .12); }
+.chf { margin-top: 4px; font-weight: 800; font-size: clamp(15px, 1.5vw, 22px); letter-spacing: -.03em; }
+.chf span { color: var(--ink); }
+
+/* elon dot */
+.dot-wrap { flex: 1; display: flex; align-items: center; justify-content: center; }
+.musk-dot {
+  width: clamp(26px, 2.8vw, 40px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--navy);
+  transition: background .8s ease, box-shadow .8s ease;
+}
+.musk-dot.lit {
+  background: var(--sky);
+  box-shadow: 0 0 26px rgba(154, 220, 248, .95);
+}
+
+/* AI bubble — soft oval, muted blue, diffused into the background */
+.ai-bubble {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 clamp(20px, 3vw, 48px);
+  min-width: 0;
+  min-height: 0;
+}
+.ai-bubble::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -16px -34px;
+  border-radius: 50%;
+  background: radial-gradient(50% 50% at 50% 50%,
+              rgba(96, 150, 205, .48) 0%,
+              rgba(96, 150, 205, .22) 55%,
+              rgba(96, 150, 205, 0) 78%);
+  filter: blur(18px);
+}
+.ai-bubble p {
+  margin: 0;
+  max-width: 560px;
+  color: var(--deep);
+  font-weight: 800;
+  font-size: clamp(13px, 1.3vw, 19px);
+  line-height: 1.3;
+  letter-spacing: -.01em;
+}
+
+/* rhine measuring pole */
+.pole-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  padding: 2px 0;
+}
+.pole-scale { position: relative; width: 22px; }
+.pole-scale .tick {
+  position: absolute;
+  right: 0;
+  width: 100%;
+  transform: translateY(50%);
+  color: var(--muted);
+  font-size: 8px;
+  font-weight: 700;
+  text-align: right;
+}
+.pole {
+  position: relative;
+  width: clamp(26px, 2.6vw, 40px);
+  border: 2px solid rgba(255, 255, 255, .85);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .16);
+  overflow: hidden;
+}
+.pole-water {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 0%;
+  background: linear-gradient(180deg, rgba(142,238,248,.92), rgba(20,150,214,.9));
+  transition: height .9s cubic-bezier(.2, .8, .2, 1);
+}
+.pole-mark {
+  position: absolute;
+  left: calc(50% + 30px);
+  transform: translateY(50%);
+  font-weight: 800;
+  font-size: clamp(12px, 1.1vw, 15px);
+  letter-spacing: -.03em;
+  white-space: nowrap;
+}
+
+/* traffic gauge */
+.gauge { flex: 1; min-height: 0; max-height: 110px; }
+.needle { stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
+.traffic-label {
+  margin-top: 2px;
+  text-align: center;
+  font-weight: 800;
+  font-size: clamp(10px, .9vw, 13px);
+  text-transform: capitalize;
+  color: var(--ink-soft);
+}
+
+/* KSTA water drops */
+.drops {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: flex-start;
+  gap: 7px;
+  padding-top: 2px;
+}
+.drop { width: 20px; height: 26px; fill: var(--blue); flex: none; }
+.drops-note { margin-top: 4px; color: var(--muted); font-size: clamp(9px, .8vw, 11px); font-weight: 700; }
+
+/* mineral intake pie */
+.pie-flex { flex: 1; min-height: 0; display: flex; align-items: center; gap: clamp(8px, 1vw, 14px); }
+.pie-box { flex: 1.2; height: 100%; min-width: 0; }
+.pie-legend {
+  list-style: none;
+  margin: 0; padding: 0;
+  flex: 1;
+  display: grid;
+  gap: 4px;
+  font-size: clamp(9px, .8vw, 11px);
+  min-width: 0;
+}
+.pie-legend li { display: grid; grid-template-columns: 9px 1fr; column-gap: 6px; row-gap: 1px; align-items: center; min-width: 0; }
+.pie-legend i { grid-row: span 2; width: 9px; height: 9px; border-radius: 3px; }
+.pie-legend b { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pie-legend span { grid-column: 2; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* mini tags */
+.mini-tag {
+  position: fixed;
+  left: 12px; bottom: 12px;
+  z-index: 5;
+  display: none;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: rgba(11, 36, 66, .45);
+}
+.mini-tag.error { left: auto; right: 12px; color: rgba(180, 40, 40, .65); }
+
+/* small screens: stack */
+@media (max-width: 1100px) {
+  body { overflow: auto; height: auto; min-height: 100vh; }
+  .dashboard {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: none;
+    grid-auto-rows: minmax(140px, auto);
+    grid-template-areas:
+      "daily    daily"
+      "delays   lastshot"
+      "rain     nestle"
+      "elon     temp"
+      "ai       ai"
+      "rhine    traffic"
+      "ksta     ksta"
+      "mineral  mineral";
+  }
+  .ai-bubble { min-height: 160px; }
+}
+@media (max-width: 640px) {
+  .dashboard {
+    grid-template-columns: 1fr;
+    grid-template-areas: "daily" "delays" "lastshot" "rain" "nestle" "elon" "temp" "ai" "rhine" "traffic" "ksta" "mineral";
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
+}
