@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <title>DrinkMoreWaterinator</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600,100&family=Nunito:wght@400;600;700;800;900&display=swap">
 <link rel="stylesheet" href="V2style.css">
 </head>
 <body>
@@ -18,7 +21,7 @@
   <!-- ===== top band ===== -->
   <section class="card widget-daily">
     <h2>Daily Water</h2>
-    <div class="big-value"><span id="consumed">0,0</span><span class="unit">L</span></div>
+    <div class="big-value"><span id="budget">0,0</span><span class="unit">L</span></div>
     <div class="donut"><svg id="doughnutSvg" viewBox="0 0 120 120"></svg></div>
   </section>
 
@@ -291,7 +294,8 @@ function renderStatus(s) {
   document.documentElement.style.setProperty('--water-level', clamp(100 - progress, 0, 100).toFixed(1) + '%');
   $('demoTag').style.display = s.demo ? 'block' : 'none';
 
-  $('consumed').textContent = comma(((Number(s.consumed_ml) || 0) / 1000).toFixed(1));
+  // big number = today's target (daily budget); the doughnut shows how much of it is drunk
+  $('budget').textContent = comma(((Number(s.budget_ml) || 0) / 1000).toFixed(1));
   renderDoughnut(progress);
 
   $('delays').textContent = safe(i.delayed_arrivals);
@@ -548,7 +552,7 @@ const GLASS = {
   bezelFrac: 0.25,      // width of the bending edge = 1/4 of the card's half-size (smaller side)
   strength: 1.0,        // lens strength (100 %)
   aberration: 0.06,     // extra displacement per colour channel (G +6 %, B +12 %)
-  softBlur: 0.6,        // px, hides the pixelated look of feDisplacementMap
+  softBlur: 9,        // px, frosted blur behind the widgets (also hides displacement pixelation)
   specAngleDeg: 60,     // light direction for the specular rim
   specOpacity: 0.5,
 };
@@ -656,7 +660,7 @@ if (isChromium) {
       keep('dB', '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0', 'cB') +
       `<feBlend in="cR" in2="cG" mode="screen" result="cRG"/>` +
       `<feBlend in="cRG" in2="cB" mode="screen" result="refr"/>` +
-      `<feGaussianBlur in="refr" stdDeviation="${GLASS.softBlur}" result="soft"/>` +
+      `<feGaussianBlur in="refr" stdDeviation="${GLASS.softBlur}" edgeMode="duplicate" result="soft"/>` +
       `<feImage href="${m.spec}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="spec"/>` +
       `<feComposite in="spec" in2="soft" operator="over"/>`;
     card.style.backdropFilter = `url(#${id})`;

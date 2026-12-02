@@ -9,6 +9,7 @@
   --blue:   #1197db;   /* widget titles, main accent */
   --deep:   #0361ae;   /* AI message */
   --navy:   #0b3a78;   /* dark blue   — traffic "gridlock", Elon idle */
+  --title:  #0a4a96;   /* widget titles (darker so they read on the glass) */
   --cyan:   #3cc3d6;
   --violet: #6b7fd7;
   --pink:   #d77fb8;
@@ -19,6 +20,11 @@
   --card:   #ffffff;
   --line:   #d9e3ee;
   --water:  rgba(17, 151, 219, .22);
+
+  /* fonts */
+  --font-display: "Bagel Fat One", "Arial Rounded MT Bold", system-ui, sans-serif;  /* headline + numbers */
+  --font-title:   "Nunito", "Arial Rounded MT Bold", system-ui, sans-serif;         /* widget titles */
+  --font-ai:      "Fraunces", Georgia, serif;                                        /* AI message */
 
   --gap: clamp(8px, .9vw, 14px);
   --radius: 22px;
@@ -41,7 +47,10 @@ body {
   gap: var(--gap);
   padding: clamp(10px, 1.2vw, 18px);
   /* "dry" area above the water; the water itself is drawn in .waterworld */
-  background: #bfe6f7 linear-gradient(to bottom, #d9f2fc, #b5e1f5) fixed;
+  /* light in the middle, darker blue only far out in the corners
+     (top-centre = ~71 % of the radius, so the headline area stays light) */
+  background: #bfe6f7 radial-gradient(ellipse farthest-corner at center,
+              #e3f5fd 0%, #c9ebf9 72%, #93cdec 88%, #5fa6d6 100%) fixed;
   color: var(--ink);
 }
 
@@ -67,8 +76,10 @@ body {
 .brand {
   margin: 0;
   text-align: center;
-  font-size: clamp(24px, 3vw, 40px);
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3.4vw, 48px);
+  font-weight: 400;                 /* Bagel Fat One only has one (very fat) weight */
+  letter-spacing: .01em;
 }
 
 /* ---------- grid ----------
@@ -119,8 +130,8 @@ body {
   background: rgba(255, 255, 255, .14);
   box-shadow: 0 8px 28px rgba(0, 30, 60, .22);
   /* fallback for non-Chromium browsers (script replaces it in Chrome) */
-  backdrop-filter: blur(10px) saturate(1.4);
-  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
 }
 
 /* widget name: upper left, blue, bolder than the rest */
@@ -128,15 +139,22 @@ body {
   position: relative;
   z-index: 2;
   margin: 0 0 6px;
-  color: var(--blue);
-  font-weight: 800;
+  color: var(--title);
+  font-family: var(--font-title);
+  font-weight: 900;
   font-size: clamp(13px, 1.25vw, 17px);
   line-height: 1.25;
 }
 
+/* all the numbers: Bagel Fat One */
+.big-value, .chf, .pole-mark, .rain-mm b, .traffic-label {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+.donut-label { font-family: var(--font-display); }
+
 .big-value {
   margin-top: auto;
-  font-weight: 600;
   font-size: clamp(22px, 2.6vw, 40px);
   line-height: 1;
   white-space: nowrap;
@@ -157,7 +175,7 @@ body {
   padding-top: 8px;
 }
 .donut svg { height: 100%; max-width: 100%; }
-.donut-label { fill: var(--ink); font-size: 16px; font-weight: 600; }
+.donut-label { fill: var(--ink); font-size: 18px; font-weight: 400; }
 /* script draws the track white — make it visible on a white card */
 .donut circle:first-child { stroke: var(--line); }
 
@@ -201,7 +219,7 @@ body {
   left: calc(58% + 26px);
   bottom: var(--rhine-level) !important;
   transform: translateY(-6px);          /* sits just above the waterline */
-  font-weight: 600;
+  font-weight: 400;
   font-size: clamp(14px, 1.4vw, 20px);
   white-space: nowrap;
 }
@@ -243,7 +261,7 @@ body {
 .spark svg { width: 100%; height: 100%; display: block; }
 .spark-line { fill: none; stroke: var(--deep); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .spark-area { fill: var(--water); stroke: none; }
-.chf { margin-top: 4px; font-weight: 600; font-size: clamp(16px, 1.6vw, 24px); }
+.chf { margin-top: 4px; font-weight: 400; font-size: clamp(16px, 1.6vw, 24px); }
 
 /* ---------- 8. traffic gauge ---------- */
 .gauge {
@@ -255,7 +273,7 @@ body {
 }
 .gauge svg { width: 100%; max-height: 100%; }
 .needle { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
-.traffic-label { text-align: center; font-weight: 600; text-transform: capitalize; }
+.traffic-label { text-align: center; font-weight: 400; text-transform: capitalize; }
 
 /* ---------- 9. KSTA: one drop per "wasser" ---------- */
 .drops {
@@ -325,23 +343,32 @@ body {
 .ai-bubble::before {
   content: "";
   position: absolute;
-  inset: 2.5%;                      /* ellipse covers ~95% of the middle area */
+  inset: -16% -12%;                 /* bigger than the middle area; the faded rim reaches under the widgets */
   border-radius: 50%;
+  /* light blue in the middle → darker blue towards the rim → blurred out */
   background: radial-gradient(ellipse closest-side at center,
-              rgba(96, 150, 205, .50) 0%,
-              rgba(96, 150, 205, .42) 60%,
-              rgba(96, 150, 205, .22) 85%,
-              transparent 100%);
-  filter: blur(18px);               /* soft edge, spills slightly over widget borders */
+              rgba(140, 205, 245, .95) 0%,
+              rgba(80, 155, 225, .95) 42%,
+              rgba(25, 85, 175, .90) 64%,
+              rgba(25, 85, 175, .60) 76%,
+              rgba(25, 85, 175, .30) 87%,
+              rgba(25, 85, 175, .10) 95%,
+              rgba(25, 85, 175, 0) 100%);
+  filter: blur(32px);               /* long, smooth fade-out at the edge */
   z-index: -1;
 }
 .ai-bubble p {
   margin: 0;
   max-width: 680px;
-  color: var(--deep);
-  font-weight: 800;
-  font-size: clamp(18px, 1.9vw, 30px);
-  line-height: 1.35;
+  color: #fff;
+  text-shadow: 0 1px 8px rgba(10, 50, 120, .35);   /* keeps white readable on the light centre */
+  /* Fraunces SemiBold Italic, fully "Soft" */
+  font-family: var(--font-ai);
+  font-style: italic;
+  font-weight: 600;
+  font-variation-settings: "SOFT" 100;
+  font-size: clamp(19px, 2vw, 32px);
+  line-height: 1.3;
 }
 
 /* ---------- small corner tags (script toggles them) ---------- */
