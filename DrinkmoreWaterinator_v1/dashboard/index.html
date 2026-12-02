@@ -33,7 +33,7 @@
   <section class="card widget-rain">
     <h2>Rain — <span id="rainPlace">…</span></h2>
     <div class="glasses" id="glasses"></div>
-    <div class="rain-mm"><b id="rainMm">–</b> mm in 24 h</div>
+    <div class="rain-mm"><b id="rainMm">–</b> mm in 24h</div>
   </section>
 
   <section class="card widget-nestle">
@@ -59,7 +59,7 @@
   </section>
 
   <div class="ai-bubble">
-    <p id="aiMessage">„Your cells have been holding space for water all morning. Unlike you, they showed up. 70 ml, served with gratitude."</p>
+    <p id="aiMessage">Your cells have been holding space for water all morning. Unlike you, they showed up. 70 ml, served with gratitude.</p>
   </div>
 
   <section class="card widget-rhine">
@@ -74,14 +74,13 @@
   <!-- ===== bottom band ===== -->
   <section class="card widget-traffic">
     <h2>Traffic Zoo Bridge</h2>
-    <div class="gauge"><svg id="gaugeSvg" viewBox="0 0 140 78"></svg></div>
+    <div class="gauge"><svg id="gaugeSvg" viewBox="10 4 120 70"></svg></div>
     <div class="traffic-label" id="trafficLabel">–</div>
   </section>
 
   <section class="card widget-ksta">
     <h2>Kölner Stadt Anzeiger „Wasser"</h2>
     <div class="drops" id="drops"></div>
-    <div class="drops-note" id="dropsNote"></div>
   </section>
 
   <section class="card widget-mineral">
@@ -103,7 +102,9 @@ const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const safe = (v, f = '–') => (v === null || v === undefined || Number.isNaN(v)) ? f : v;
 const comma = n => String(n).replace('.', ',');
 
-const AI_DEFAULT = '„Your cells have been holding space for water all morning. Unlike you, they showed up. 70 ml, served with gratitude."';
+const AI_DEFAULT = 'Your cells have been holding space for water all morning. Unlike you, they showed up. 70 ml, served with gratitude.';
+// strip quotation marks around the agent's message
+const unquote = s => String(s).replace(/^[\s„“”"'»«]+|[\s„“”"'»«]+$/g, '');
 
 let lastMuskPoll = null;
 let muskTimer = null;
@@ -237,9 +238,19 @@ function renderTraffic(cat) {
     `<path d="${arcPath(cx, cy, r, a0, a1)}" fill="none" stroke="${col}" stroke-width="13" opacity="${name === active ? 1 : .26}"/>`
   ).join('');
   const ang = ({ free: 150, slow: 90, gridlock: 30 })[active] ?? 90;
-  const rad = ang * Math.PI / 180, nr = r - 17;
-  html += `<line class="needle" x1="${cx}" y1="${cy}" x2="${(cx + nr * Math.cos(rad)).toFixed(2)}" y2="${(cy - nr * Math.sin(rad)).toFixed(2)}"/>`;
-  html += `<circle cx="${cx}" cy="${cy}" r="4.5" fill="var(--ink)"/>`;
+  // tapered needle: wide at the hub, sharp tip reaching into the arc, short tail
+  const rad = ang * Math.PI / 180, nr = r - 4, half = 4.2, tail = 9;
+  const dx = Math.cos(rad), dy = -Math.sin(rad);          // direction
+  const px = -dy, py = dx;                                 // perpendicular
+  const pt = (x, y) => `${x.toFixed(2)},${y.toFixed(2)}`;
+  html += `<polygon class="needle" points="${[
+    pt(cx + nr * dx, cy + nr * dy),
+    pt(cx + half * px, cy + half * py),
+    pt(cx - tail * dx, cy - tail * dy),
+    pt(cx - half * px, cy - half * py),
+  ].join(' ')}"/>`;
+  html += `<circle cx="${cx}" cy="${cy}" r="7" fill="var(--ink)"/>`;
+  html += `<circle cx="${cx}" cy="${cy}" r="2.4" fill="#fff"/>`;
   svg.innerHTML = html;
   $('trafficLabel').textContent = active ? active : '–';
 }
@@ -250,9 +261,17 @@ function renderKsta(count) {
   const n = Number(count) || 0;
   const shown = Math.min(n, 48);
   $('drops').innerHTML = Array.from({ length: shown }, (_, i) =>
-    `<svg viewBox="0 0 24 24" class="drop"${i % 2 ? ' style="opacity:.72"' : ''}><path d="${DROP_PATH}"/></svg>`
+    `<svg viewBox="0 0 24 24" class="drop"${i % 2 ? ' style="opacity:.72"' : ''}>` +
+      // soft light-blue dot in the round part of the drop
+      `<defs><radialGradient id="dropHl${i}">` +
+        `<stop offset="0" stop-color="#cdeeff" stop-opacity=".95"/>` +
+        `<stop offset=".55" stop-color="#9fdcfb" stop-opacity=".55"/>` +
+        `<stop offset="1" stop-color="#9fdcfb" stop-opacity="0"/>` +
+      `</radialGradient></defs>` +
+      `<path d="${DROP_PATH}"/>` +
+      `<circle cx="9.6" cy="14.6" r="2.8" fill="url(#dropHl${i})" stroke="none"/>` +
+    `</svg>`
   ).join('');
-  $('dropsNote').textContent = n ? `${n} × „wasser" today` : 'no „wasser" hits yet today';
 }
 
 /* ---------- mineral intake: pie ---------- */
@@ -265,9 +284,10 @@ function renderPie(intake) {
     ['Chlorine', intake.chlorine_mg, 'mg'],
     ['Cocaine', intake.cocaine_ug, 'µg'],
   ];
-  const colors = ['var(--blue)', 'var(--cyan)', 'var(--deep)', 'var(--violet)', 'var(--pink)', 'var(--navy)'];
-  // sqrt-scale so tiny values still get a visible slice
-  const vals = items.map(([, v]) => Math.sqrt(Math.max(Number(v) || 0, 0)));
+  const colors = ['var(--blue)', 'var(--cyan)', 'var(--deep)', 'var(--violet)', 'var(--ice)', 'var(--navy)'];
+  // log-scale so microplastic (counted in particles, not mg) doesn't eat the
+  // whole pie and tiny values still get a visible slice
+  const vals = items.map(([, v]) => Math.log1p(Math.max(Number(v) || 0, 0)));
   const sum = vals.reduce((a, b) => a + b, 0) || 1;
   const cx = 60, cy = 60, r = 52;
   let a0 = 90, paths = '';
@@ -315,7 +335,7 @@ function renderStatus(s) {
   renderKsta(s.yhtdn_count);   // stand-in until status.json counts KSTA hits separately
   renderPie(s.intake || {});
 
-  $('aiMessage').textContent = (a.last_decision && a.last_decision.text) || AI_DEFAULT;
+  $('aiMessage').textContent = unquote((a.last_decision && a.last_decision.text) || AI_DEFAULT);
 }
 
 async function tick() {
@@ -552,7 +572,8 @@ const GLASS = {
   bezelFrac: 0.25,      // width of the bending edge = 1/4 of the card's half-size (smaller side)
   strength: 1.0,        // lens strength (100 %)
   aberration: 0.06,     // extra displacement per colour channel (G +6 %, B +12 %)
-  softBlur: 9,        // px, frosted blur behind the widgets (also hides displacement pixelation)
+  softBlurBottom: 16,   // px, stronger blur for the 4 bottom widgets (traffic, KSTA, rain, mineral)
+  softBlur: 9,      // px, frosted blur behind the widgets (also hides displacement pixelation)
   specAngleDeg: 60,     // light direction for the specular rim
   specOpacity: 0.5,
 };
@@ -648,6 +669,8 @@ if (isChromium) {
     f.setAttribute('filterUnits', 'userSpaceOnUse');
     f.setAttribute('color-interpolation-filters', 'sRGB');
     const s = m.scale, ab = GLASS.aberration;
+    const blur = card.matches('.widget-traffic, .widget-ksta, .widget-rain, .widget-mineral')
+      ? GLASS.softBlurBottom : GLASS.softBlur;
     const disp = (k, res) =>
       `<feDisplacementMap in="SourceGraphic" in2="map" scale="${(s * k).toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="${res}"/>`;
     const keep = (inp, row, res) =>                    // keep only one colour channel
@@ -660,7 +683,7 @@ if (isChromium) {
       keep('dB', '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0', 'cB') +
       `<feBlend in="cR" in2="cG" mode="screen" result="cRG"/>` +
       `<feBlend in="cRG" in2="cB" mode="screen" result="refr"/>` +
-      `<feGaussianBlur in="refr" stdDeviation="${GLASS.softBlur}" edgeMode="duplicate" result="soft"/>` +
+      `<feGaussianBlur in="refr" stdDeviation="${blur}" edgeMode="duplicate" result="soft"/>` +
       `<feImage href="${m.spec}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="spec"/>` +
       `<feComposite in="spec" in2="soft" operator="over"/>`;
     card.style.backdropFilter = `url(#${id})`;
