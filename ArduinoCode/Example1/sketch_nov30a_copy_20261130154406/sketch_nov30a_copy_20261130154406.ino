@@ -10,9 +10,17 @@ Serial.println("Motor test!");
 // turn on motor
 motor.setSpeed(200);
 motor.run(RELEASE);
+// initialize digital pin LED_BUILTIN as an output.
+  pinMode(A0, OUTPUT);
 }
 void loop()
 {
+
+  digitalWrite(A0, HIGH);  // change state of the LED by setting the pin to the HIGH voltage level
+  delay(1000);                      // wait for a second
+  digitalWrite(A0, LOW);   // change state of the LED by setting the pin to the LOW voltage level
+  delay(1000);                      // wait for a second
+
 uint8_t i;
 Serial.print("tick");
 motor.run(FORWARD);

@@ -46,8 +46,9 @@ CLI: `.venv/bin/python tools/pump.py PING|STOP|"PUMP <ms> <duty>"` (wartet auf `
 | Befehl | Antwort | Bedeutung |
 |---|---|---|
 | `PING` | `PONG` | Verbindungstest |
-| `PUMP <ms> <duty>` | `OK PUMP <ms> <duty>`, nach Ende `DONE <ms>` | Shot: Stotterbetrieb (Zyklus 1,5 s, duty = AN-Anteil in %) |
-| `STOP` | `OK STOP` + `DONE <rest_ms>` falls Shot abgebrochen | Sofort aus — Sicherheitsventil |
+| `PUMP <ms> <duty>` | `OK PUMP <ms> <duty>`, nach Ende `DONE <ms>` | Shot: **zuerst 5 s LED-Vorwarnung** (rote LED an A0, 250 ms an/aus), dann Stotterbetrieb (Zyklus 1,5 s, duty = AN-Anteil in %). Die Vorwarnung sitzt in der Firmware und gilt damit für jeden Aufrufer (Agent, YHTDN, manuell) |
+| `STOP` | `OK STOP` + `DONE <rest_ms>` falls Shot abgebrochen | Sofort aus — Sicherheitsventil. **Die 5-s-Vorwarnung wird NICHT abgebrochen** (Deko, Beschluss Till 02.12.2026) — ein STOP während der Warnung verhindert den Shot also nicht |
+| `LED ON` / `LED OFF` | `OK LED ON` / `OK LED OFF` | Rote LED (A0) manuell steuern; Vorwarnung übersteuert sie temporär, nach dem Shot ist sie aus |
 | sonst | `ERR UNKNOWN` / `ERR RANGE` / `ERR BUSY` | — |
 
 Sketch: `arduino/pump_controller/pump_controller.ino` (Motorport M2, wie getestet).
@@ -227,6 +228,7 @@ KSTA p=0,08. Dashboard zeigt `demo: true`. Keine Hardware nötig (Pumpe mocken: 
   anzeigen. Offene Designfragen vor dem Bau: Wie viel Freiheit (Tagesration selbst aufteilen?
   Ganz streiken? Straf-Gabe verhängen?) und Tick-Frequenz vs. Token-Kosten.
 - [x] Arduino geflasht + Smoke-Test bestanden (2026-11-30, Port `/dev/cu.usbmodem1101`): `PING→PONG`, `PUMP 1500 100 → OK+DONE 1500`, `STOP → OK STOP`, `PUMP 99000 50 → ERR RANGE`. Toolchain: `arduino-cli` 1.6.0 in `/Users/till/.local/bin` (PATH exportieren), Core `arduino:avr` 1.8.8, AFMotor-Lib 1.0.1; Upload: `arduino-cli upload --fqbn arduino:avr:uno -p <port> arduino/pump_controller`
+- [x] **LED-Vorwarnung (02.12.2026, Wunsch von Till):** Firmware blinkt vor JEDEM Shot 5 s auf der roten LED an **A0** (250 ms an/aus, Deko — STOP bricht sie nicht ab, Beschluss Till), LED bleibt während des Shots an und geht mit `pumpOff()` aus; neuer Serial-Befehl `LED ON|OFF` (§3); `pump.py`-DONE-Timeout +17 s. Upload auf das Board, sobald Till es wieder angeschlossen hat
 - [ ] Später optional: WS2812B-LEDs (Regel 6 auch physisch) + Button — Regeln erweitern, wenn eingebaut
 
 ---

@@ -7,6 +7,8 @@ Der Arduino antwortet nach Öffnen des Ports zuerst READY (Auto-Reset durch DTR)
 Usage:
   python3 tools/pump.py PING
   python3 tools/pump.py PUMP 4000 70     # 4 s Shot bei 70 % Duty
+                                         # (Firmware blinkt vorher 5 s auf LED A0)
+  python3 tools/pump.py LED ON|OFF      # rote LED manuell (Vorwarnung nutzt sie ebenfalls)
   python3 tools/pump.py STOP             # Sicherheitsventil: sofort aus
   python3 tools/pump.py --port /dev/cu.usbmodemXXXX PING
 
@@ -108,7 +110,8 @@ def main():
     command = normalize(" ".join(args.command))
     if command.split()[0] == "PUMP":
         ms = int(command.split()[1]) if len(command.split()) > 1 else 0
-        total_timeout_s = ms / 1000.0 + 12.0
+        # +17 s: 12 s Puffer + 5 s LED-Vorwarnung der Firmware vor dem eigentlichen Shot
+        total_timeout_s = ms / 1000.0 + 17.0
     else:
         total_timeout_s = 10.0
 
