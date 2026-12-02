@@ -50,7 +50,7 @@ def ask_agent(snapshot_json, demo):
         "YHTDN (KSTA/Elon) feuert automatisch im Code, darum kümmerst du dich "
         "nicht — du darfst dazu nur kommentieren (§11.3).\n"
         "Harte Schienen prüft der Code selbst: Shot 500–10000 ms, Duty 20–100 %, "
-        "Restbudget. Die Formelwerk-Vorschläge im Snapshot (vorschlaege_formelwerk) sind "
+        "Restbudget. Die Formelwerk-Vorschläge im Snapshot (formula_suggestions) sind "
         "nur Orientierung — abweichen erlaubt, aber begründe es.\n"
         + ("DEMO-Betrieb: die Pumpe ist gemockt, Shots sind gefahrlos.\n" if demo else "")
         + "MOMENTAUFNAHME (JSON):\n" + snapshot_json + "\n\n"
@@ -95,7 +95,7 @@ def parse_decision(out):
         if m:
             return ("WAIT", float(m.group(1).replace(",", ".")), None,
                     " ".join(m.group(2).split())[:300])
-    raise RuntimeError("keine Entscheidungszeile (SHOT/WAIT) im Agent-Output")
+    raise RuntimeError("no decision line (SHOT/WAIT) in agent output")
 
 
 def main():
@@ -104,14 +104,14 @@ def main():
         snap = collect_snapshot(demo)
         kind, a, b, text = parse_decision(ask_agent(snap, demo))
     except Exception as exc:
-        grund = f"{type(exc).__name__}: {exc}"
-        subprocess.run([PY, COLLECT, "--agent-unavailable", grund]
+        reason = f"{type(exc).__name__}: {exc}"
+        subprocess.run([PY, COLLECT, "--agent-unavailable", reason]
                        + (["--demo"] if demo else []))
-        print(f"Konsultation fehlgeschlagen → agent_unavailable: {grund}")
+        print(f"Consultation failed → agent_unavailable: {reason}")
         return 1
     if kind == "SHOT":
         cmd = ([PY, COLLECT, "--record-shot", str(int(round(a))), str(b),
-                "entscheidung", text] + (["--demo"] if demo else []))
+                "decision", text] + (["--demo"] if demo else []))
     else:
         cmd = ([PY, COLLECT, "--record-decision", text, "--next-consult-min", str(int(round(a)))]
                + (["--demo"] if demo else []))

@@ -351,11 +351,11 @@ def fire_pump(ms, duty):
         ok = r.returncode == 0 and "DONE" in r.stdout
         if not ok:
             # stderr: --collect muss stdout-rein-JSON bleiben (Snapshot für consult.py)
-            print(f"[PUMP-FEHLER] exit={r.returncode}: {r.stdout.strip()} {r.stderr.strip()}",
+            print(f"[PUMP ERROR] exit={r.returncode}: {r.stdout.strip()} {r.stderr.strip()}",
                   file=sys.stderr)
         return ok
     except Exception as exc:
-        print(f"[PUMP-FEHLER] {exc}", file=sys.stderr)
+        print(f"[PUMP ERROR] {exc}", file=sys.stderr)
         return False
 
 
@@ -384,17 +384,17 @@ def log(kind, **data):
 
 
 def parse_args():
-    p = argparse.ArgumentParser(description="DrinkMoreWaterinator-Tick (AGENTS.md Abschnitte 4/5/11)")
-    p.add_argument("--demo", action="store_true", help="Demo-Modus: synthetische Daten, Pumpe gemockt")
+    p = argparse.ArgumentParser(description="DrinkMoreWaterinator tick (AGENTS.md sections 4/5/11)")
+    p.add_argument("--demo", action="store_true", help="Demo mode: synthetic data, pump mocked")
     p.add_argument("--collect", action="store_true",
-                   help="Agent-Modus: nur Daten + YHTDN, kein Regelbetrieb; Snapshot-JSON auf stdout")
+                   help="Agent mode: data + YHTDN only, no rule engine; snapshot JSON on stdout")
     p.add_argument("--record-shot", nargs="+", dest="record_shot",
-                   help="<ms> <duty_prozent> <trigger> [begruendung...] — Agent-Shot (geclampt)")
+                   help="<ms> <duty_percent> <trigger> [--next-consult-min N] [reason...] — agent shot (clamped)")
     p.add_argument("--record-decision", nargs="+", dest="record_decision",
-                   help="[begruendung...] — nichts fließt; setzt nächste Konsultation")
+                   help="[reason...] — nothing flows; schedules the next consultation")
     p.add_argument("--next-consult-min", type=float, default=None, dest="next_consult_min")
     p.add_argument("--agent-unavailable", nargs="+", dest="agent_unavailable",
-                   help="[grund...] — Agent-Ausfall loggen (kein Wasser bis zur nächsten Konsultation)")
+                   help="[reason...] — log agent outage (no water until the next consultation)")
     return p.parse_args()
 
 
@@ -526,21 +526,15 @@ def main():
     # ---- Feierabend / Coach-Banner (Regel 7/7b, Persona statt Beleidigung) ----
     if state["consumed_ml"] >= state["budget_ml"]:
         state["exhausted"] = True
-    insult_active = (not state["exhausted"] and now.hour >= 23
-                     and state["consumed_ml"] < state["budget_ml"] * 0.999)
-    insult_text = ""
-    if insult_active:
-        missing = max(0, state["budget_ml"] - state["consumed_ml"]) / 1000.0
-        insult_text = random.choice(BANNERS).format(
-            missing=f"{missing:.2f} L", budget=f"{state['budget_ml'] / 1000:.2f} L")
+    insult_active, insult_text = insult_block(state, now)
 
     # ---- Status schreiben (Formel-Modus) ----
     status = build_status(state, now, demo, collectors, "formel",
                           insult_active, insult_text, agent_status_block(state, now))
     STATUS_F.write_text(json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8")
     STATE_F.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"Tick fertig: {sum(1 for c in collectors.values() if not c['error'])}/7 Quellen ok, "
-          f"Budget {state['budget_ml']} ml, verbraucht {state['consumed_ml']} ml")
+    print(f"Tick done: {sum(1 for c in collectors.values() if not c['error'])}/7 sources ok, "
+          f"budget {state['budget_ml']} ml, consumed {state['consumed_ml']} ml")
 
 
 # ---------------- Agent-Entscheidungsmodus (AGENTS.md Abschnitt 11) ----------------
@@ -590,15 +584,28 @@ def save_state(state):
     STATE_F.write_text(json.dumps(state, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
-def update_status(**fields):
-    """Record-Befehle: bestehendes status.json selektiv aktualisieren (keine frischen Collectors)."""
+def insult_block(state, now):
+    """Regel 7b: (banner_active, banner_text) — vom Tick und von rebuild_status genutzt."""
+    if state["exhausted"] or now.hour < 23 or state["consumed_ml"] >= state["budget_ml"] * 0.999:
+        return False, ""
+    missing = max(0, state["budget_ml"] - state["consumed_ml"]) / 1000.0
+    text = random.choice(BANNERS).format(
+        missing=f"{missing:.2f} L", budget=f"{state['budget_ml'] / 1000:.2f} L")
+    return True, text
+
+
+def rebuild_status(state, now, mode="agent"):
+    """Record-Befehle: status.json KOMPLETT neu bauen statt Teil-Patch — Collectors/Demo
+    aus dem letzten Stand übernommen, alles andere frisch (intake, progress, Banner,
+    Agent-Block mit next_consult_in_s). Fix für hängengebliebenen Countdown nach Shots."""
     try:
-        s = json.loads(STATUS_F.read_text(encoding="utf-8")) if STATUS_F.exists() else {}
+        old = json.loads(STATUS_F.read_text(encoding="utf-8")) if STATUS_F.exists() else {}
     except Exception:
-        s = {}
-    s.update(fields)
-    s.setdefault("mode", "agent")
-    STATUS_F.write_text(json.dumps(s, ensure_ascii=False, indent=1), encoding="utf-8")
+        old = {}
+    active, text = insult_block(state, now)
+    status = build_status(state, now, bool(old.get("demo")), old.get("collectors") or {},
+                          mode, active, text, agent_status_block(state, now))
+    STATUS_F.write_text(json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 def finish_collect(demo, now, state, collectors, values):
@@ -613,39 +620,47 @@ def finish_collect(demo, now, state, collectors, values):
     yhtdn = []
     ksta_v = values.get("ksta") or {}
     if ksta_v.get("hit"):
-        yhtdn.append("ksta: " + str(ksta_v.get("hit_article") or "KSTA-Treffer"))
+        yhtdn.append("ksta: " + str(ksta_v.get("hit_article") or "KSTA hit"))
     musk_v = values.get("musk") or {}
     if musk_v.get("trigger"):
         yhtdn.append("musk: " + str(musk_v.get("latest") or "X-Post"))
     snapshot = {
-        "was": "Momentaufnahme für die Agent-Konsultation (AGENTS.md §11.1)",
-        "now": status["now"], "day": status["day"], "uhrzeit": now.strftime("%H:%M"),
+        "what": "Snapshot for the agent consultation (AGENTS.md §11.1)",
+        "now": status["now"], "day": status["day"], "time": now.strftime("%H:%M"),
         "demo": demo,
         "budget_ml": state["budget_ml"], "consumed_ml": state["consumed_ml"],
         "remaining_ml": status["remaining_ml"], "exhausted": state["exhausted"],
-        "yhtdn_heute": state["yhtdn_count"], "yhtdn_dieser_tick": yhtdn,
-        "vorschlaege_formelwerk": {
+        "yhtdn_today": state["yhtdn_count"], "yhtdn_this_tick": yhtdn,
+        "formula_suggestions": {
             "interval_min": state["interval_min"],
             "shot_duration_s": state["shot_duration_s"],
             "duty_pct": round(state["duty"] * 100)},
         "inputs": state["inputs"],
         "place": state["place"],
-        "quellen": {k: ({"fehler": c["error"]} if c["error"] else {"wert": c["value"]})
+        "sources": {k: ({"error": c["error"]} if c["error"] else {"value": c["value"]})
                     for k, c in collectors.items()},
-        "letzte_entscheidung": state.get("last_decision"),
+        "last_decision": state.get("last_decision"),
     }
     print(json.dumps(snapshot, ensure_ascii=False))
 
 
 def record_shot(demo, parts):
-    """§11.3: --record-shot <ms> <duty%> <trigger> [begruendung...] — Agent-Shot, geclampt."""
+    """§11.3: --record-shot <ms> <duty%> <trigger> [--next-consult-min N] [reason...] —
+    Agent-Shot, geclampt; plant selbst die nächste Konsultation (default: Bahn-Intervall)."""
+    parts = list(parts)
+    next_min = None
+    if "--next-consult-min" in parts:
+        i = parts.index("--next-consult-min")
+        next_min = float(parts[i + 1])
+        del parts[i:i + 2]
     if len(parts) < 3:
-        print("Usage: --record-shot <ms> <duty_prozent> <trigger> [begruendung...]", file=sys.stderr)
+        print("Usage: --record-shot <ms> <duty_percent> <trigger> "
+              "[--next-consult-min N] [reason...]", file=sys.stderr)
         return 2
     ms = int(float(parts[0]))
     duty_pct = float(parts[1])
     trigger = parts[2]
-    begruendung = " ".join(parts[3:]).strip() or "-"
+    reason = " ".join(parts[3:]).strip() or "-"
     now = datetime.now()
     state = load_state()
     ms = int(clamp(ms, SHOT_MIN_MS, SHOT_MAX_MS))            # harte Schiene §11.2
@@ -653,9 +668,13 @@ def record_shot(demo, parts):
     duty = duty_pct / 100.0
     if state["day"] != str(now.date()):
         state.update(day=str(now.date()), consumed_ml=0, exhausted=False, budget_locked=False)
+    if next_min is None:
+        next_min = state["interval_min"]          # §11.1-Default: Bahn-Intervall (3–10 min)
+    next_min = clamp(next_min, 1.0, 240.0)
+    state["next_consult_at"] = (now + timedelta_min(next_min)).isoformat(timespec="seconds")
     action, ml = "shot", None
     if state["consumed_ml"] >= state["budget_ml"]:
-        action = "shot_verweigert_budget"    # harte Schiene §11.2
+        action = "shot_denied_budget"        # harte Schiene §11.2
     elif demo or fire_pump(ms, round(duty_pct)):
         dur = ms / 1000.0
         ml = est_ml(dur, duty)
@@ -666,25 +685,22 @@ def record_shot(demo, parts):
         log("shot", trigger=f"agent:{trigger}", duration_s=dur, duty=duty, ml=ml,
             consumed_ml=state["consumed_ml"], source="agent")
     else:
-        action = "shot_pump_fehler"          # kein Retry (§1.4)
-    state["last_decision"] = {"action": action, "text": begruendung,
+        action = "shot_pump_error"           # kein Retry (§1.4)
+    state["last_decision"] = {"action": action, "text": reason,
                               "at": now.isoformat(timespec="seconds")}
     log("agent_decision", action=action, ms=ms, duty_pct=round(duty_pct), trigger=trigger,
-        begruendung=begruendung, ml=ml)
+        reason=reason, ml=ml, next_consult_min=round(next_min, 1))
     if state["consumed_ml"] >= state["budget_ml"]:
         state["exhausted"] = True
     save_state(state)
-    update_status(budget_ml=state["budget_ml"], consumed_ml=state["consumed_ml"],
-                  remaining_ml=max(0, state["budget_ml"] - state["consumed_ml"]),
-                  exhausted=state["exhausted"], last_shot=state["last_shot"],
-                  next_shot_in_s=0, agent=agent_status_block(state, now))
-    print(f"Agent-Shot: {action} — {ms} ms @ {round(duty_pct)} % — {begruendung}")
+    rebuild_status(state, now)
+    print(f"Agent shot: {action} — {ms} ms @ {round(duty_pct)} % — {reason}")
     return 0
 
 
 def record_decision(demo, parts, next_consult_min):
-    """§11.3: --record-decision [begruendung...] [--next-consult-min N] — nichts fließt."""
-    begruendung = " ".join(parts).strip() or "-"
+    """§11.3: --record-decision [reason...] [--next-consult-min N] — nichts fließt."""
+    reason = " ".join(parts).strip() or "-"
     now = datetime.now()
     state = load_state()
     minutes = next_consult_min
@@ -693,29 +709,29 @@ def record_decision(demo, parts, next_consult_min):
     minutes = clamp(minutes, 1.0, 240.0)
     state["next_consult_at"] = (now + timedelta_min(minutes)).isoformat(timespec="seconds")
     state["agent_available"] = True
-    state["last_decision"] = {"action": "wait", "text": begruendung,
+    state["last_decision"] = {"action": "wait", "text": reason,
                               "at": now.isoformat(timespec="seconds")}
-    log("agent_decision", action="wait", begruendung=begruendung,
+    log("agent_decision", action="wait", reason=reason,
         next_consult_min=round(minutes, 1))
     save_state(state)
-    update_status(agent=agent_status_block(state, now))
-    print(f"Agent-Entscheidung: nichts fließt ({begruendung}) — nächste Konsultation "
+    rebuild_status(state, now)
+    print(f"Agent decision: nothing flows ({reason}) — next consultation "
           f"in {round(minutes)} min")
     return 0
 
 
 def agent_unavailable(demo, parts):
     """§11.4: Ausfall loggen; kein Wasser bis zur nächsten Konsultation (1 Versuch, kein Retry)."""
-    grund = " ".join(parts).strip() or "unbekannt"
+    reason = " ".join(parts).strip() or "unknown"
     now = datetime.now()
     state = load_state()
     minutes = random.uniform(INTERVAL_MIN_MIN, INTERVAL_MAX_MIN)
     state["agent_available"] = False
     state["next_consult_at"] = (now + timedelta_min(minutes)).isoformat(timespec="seconds")
-    log("agent_unavailable", reason=grund, retry_in_min=round(minutes, 1))
+    log("agent_unavailable", reason=reason, retry_in_min=round(minutes, 1))
     save_state(state)
-    update_status(agent=agent_status_block(state, now))
-    print(f"Agent abwesend ({grund}) — nächster Versuch in {round(minutes)} min")
+    rebuild_status(state, now)
+    print(f"Agent absent ({reason}) — next attempt in {round(minutes)} min")
     return 0
 
 

@@ -13,6 +13,6 @@ if [ $RC -ne 0 ]; then
 fi
 
 # Aktuator-Probleme (sicherheitsrelevant) -> laut; reine Quellen-Fehler stehen im Dashboard
-if echo "$OUT" | grep -q "PUMP-FEHLER"; then
+if echo "$OUT" | grep -q "PUMP ERROR"; then
   echo "$OUT"
 fi

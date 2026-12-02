@@ -178,14 +178,17 @@ vorhanden (`budget_fixed` loggen, mit Ausgangswerten).
 Collector-Namen: `pegel, rain, nestle, trains, traffic, ksta, musk`.
 **Sprache:** Das Dashboard ist durchgehend englisch — alle in status.json erscheinenden
 Texte (traffic_category: `free/slow/gridlock`, insult_text, last_decision.text, Farbnamen,
-Trigger `regular`) sind daher englisch. Die `intake`-Werte sind **frei erfundene Spaßdaten**,
+Trigger `regular`) sind daher englisch. **Dasselbe gilt für alle Cron-/Konsolen-Ausgaben**
+(collect.py/consult.py-Prints, Snapshot-Keys: `what, time, yhtdn_today, yhtdn_this_tick,
+formula_suggestions, sources/value/error, last_decision`; Log-Werte: Trigger `decision`,
+`[PUMP ERROR]`). Die `intake`-Werte sind **frei erfundene Spaßdaten**,
 an `consumed_ml` gekoppelt (Mikroplastik bewusst hoch; Urinreste/Kokain natürlich erfunden).
 
 **`data/log.jsonl`** (eine Zeile je Event, `{"real_ts": "ISO", "kind": "…", …}`):
 `new_day, budget_fixed, shot{trigger,duration_s,duty,ml,consumed_ml,source},
 shot_skipped_pump_busy{trigger}, nestle_trigger{delta_pct,duration_s}, yhtdn_denied{source,title},
 synthetic_fallback{source}, pump_error{detail}, calibration{flow_l_per_min},
-agent_decision{action,ms,duty_pct,trigger,begruendung,next_consult_min,ml},
+agent_decision{action,ms,duty_pct,trigger,reason,next_consult_min,ml},
 agent_unavailable{reason,retry_in_min}`.
 Das Log ist die Datenbasis für die Dashboard-Charts (Verlauf).
 
@@ -246,8 +249,11 @@ kein Formel-Fallback).
    erschöpft → startet eine headless Agent-Session (workdir = Projektordner → dieses
    Regelwerk ist injiziert). Momentaufnahme (--collect-stdout) → Session-Kontext.
 3. **Entscheidung** (genau ein Befehl an collect.py):
-   - `--record-shot <ms> <duty> <trigger> "<begründung>"` → Code clampt ms ≤ 10 000,
-     duty 20–100 %, prüft Restbudget; feuert; loggt `agent_decision` + `shot`.
+   - `--record-shot <ms> <duty%> <trigger> ["<begründung>"]` → Code clampt ms ≤ 10 000,
+     duty 20–100 %, prüft Restbudget; feuert; loggt `agent_decision` + `shot`; **plant die
+     nächste Konsultation selbst** (`--next-consult-min N`, default: Bahn-Intervall 3–10 min —
+     damit zeigt der Countdown direkt nach dem Shot wieder realistische Werte und der Agent
+     wird nicht sofort erneut konsultiert);
    - `--record-decision "<begründung>" [--next-consult-min N]` → nichts fließt; setzt den
      nächsten Konsultationstermin (Streik = großes N bzw. „bis Feierabend").
 4. **Sichtbarkeit:** jede Entscheidung → `agent_decision`-Event ins log.jsonl;
@@ -276,13 +282,16 @@ Agent-Entscheidung).
   Aktivieren/Deaktivieren: `touch agent_mode.on` bzw. `rm agent_mode.on`.
 - **Daten-Tick:** `collect.py --collect` — holt alle Quellen (Abschnitt 4), feuert YHTDN
   automatisch, schreibt state/status/log. **Kein Regelbetrieb im Code.** Snapshot-JSON auf
-  stdout (§11.1); die Formelwerk-Vorschläge stecken als `vorschlaege_formelwerk` im Snapshot
+  stdout (§11.1); die Formelwerk-Vorschläge stecken als `formula_suggestions` im Snapshot
   (Orientierung, §11.3) — verbindlich sind nur die harten Schienen.
 - **Entscheidungen (immer über collect.py, Code führt aus):**
-  `--record-shot <ms> <duty%> <trigger> [begruendung]` → clamped 500–10 000 ms und
-  20–100 % Duty, prüft Restbudget, feuert, loggt `agent_decision` + `shot`;
-  `--record-decision [begruendung] [--next-consult-min N]` → nichts fließt, setzt
-  `next_consult_at` (Streik = großes N); `--agent-unavailable [grund]` → §11.4.
+  `--record-shot <ms> <duty%> <trigger> [--next-consult-min N] [reason]` → clamped
+  500–10 000 ms und 20–100 % Duty, prüft Restbudget, feuert, loggt `agent_decision` + `shot`,
+  setzt `next_consult_at` (default: Bahn-Intervall);
+  `--record-decision [reason] [--next-consult-min N]` → nichts fließt, setzt
+  `next_consult_at` (Streik = großes N); `--agent-unavailable [reason]` → §11.4.
+  **Alle drei schreiben status.json als Komplett-Rebuild** (`rebuild_status` — Collectors
+  bleiben vom letzten Tick, Intake/Progress/Banner/Agent-Block sind frisch).
 - **Agent-Kopf:** `tools/consult.py` — holt den Snapshot (`collect.py --collect`), ruft
   headless Hermes auf (cwd = Projektordner → AGENTS.md injiziert; `hermes chat -q "<prompt>"
   -Q --max-turns 3`; **1 Versuch**, Timeout 180 s, überschreibbar via `HERMES_BIN` /

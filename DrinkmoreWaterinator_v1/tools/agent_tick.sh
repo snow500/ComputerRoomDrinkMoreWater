@@ -20,7 +20,7 @@ if [ $RC -ne 0 ]; then
   echo "$OUT"
   exit 0
 fi
-if echo "$OUT" | grep -q "PUMP-FEHLER"; then
+if echo "$OUT" | grep -q "PUMP ERROR"; then
   echo "$(date '+%F %T') $OUT"
 fi
 
