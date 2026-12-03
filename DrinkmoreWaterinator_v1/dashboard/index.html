@@ -11,7 +11,7 @@
 </head>
 <body>
 
-<div class="waterworld"></div>
+<div class="waterbg"></div>  <!-- still image; swap back to <div class="waterworld"></div> for the animated water -->
 <div class="waterline"></div>
 
 <h1 class="brand">DrinkMoreWaterinator</h1>
@@ -365,6 +365,7 @@ setInterval(tick, 2000);
    ========================================================= */
 (function waterBackground() {
   const host = document.querySelector('.waterworld');
+  if (!host) return;                       // still-image background in use
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
   if (!gl) { host.classList.add('flat'); return; }
@@ -549,6 +550,200 @@ setInterval(tick, 2000);
     gl.uniform1f(uLevel, level);
     gl.uniform1f(uScale, 95 * DPR);                    // cell size (smaller = more cells)
     gl.uniform1f(uDpr, DPR);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+
+<script>
+/* =========================================================
+   Animated "AI slop" water background (WebGL)
+   Live version of water-bg.jpg: neon pool caustics, sun glare with
+   god rays, drifting bokeh orbs, twinkling sparkles, lens flare,
+   coloured fringes, vignette. The still image stays underneath as
+   the fallback (no WebGL / shader error).
+   ========================================================= */
+(function slopWater() {
+  const host = document.querySelector('.waterbg');
+  if (!host) return;
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
+  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, premultipliedAlpha: false });
+  if (!gl) return;                                     // keep the still image
+
+  const VERT = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
+  const FRAG = `
+    precision highp float;
+    uniform vec2  uRes;     // canvas px
+    uniform float uTime;    // seconds
+    uniform float uPx;      // canvas px per css px
+
+    float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+    float h2(vec2 p)  { return fract(sin(dot(p, vec2(41.3, 289.1))) * 15731.743); }
+    float vnoise(vec2 p) {
+      vec2 i = floor(p), f = fract(p), u = f * f * (3. - 2. * f);
+      return mix(mix(h2(i), h2(i + vec2(1, 0)), u.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), u.x), u.y);
+    }
+    float noise1(float x) { float i = floor(x), f = fract(x); return mix(h1(i), h1(i + 1.), f * f * (3. - 2. * f)); }
+
+    // iterative tileable pool caustic
+    float caustic(vec2 uv, float t, float scale) {
+      const float TAU = 6.28318, INT = .005;
+      vec2 p = mod(uv * TAU * scale, TAU) - 250.;
+      vec2 i = p; float c = 1.;
+      for (int n = 0; n < 5; n++) {
+        float tt = t * (1. - 3.5 / float(n + 1));
+        i = p + vec2(cos(tt - i.x) + sin(tt + i.y), sin(tt - i.y) + cos(tt + i.x));
+        c += 1. / length(vec2(p.x / (sin(i.x + tt) / INT), p.y / (cos(i.y + tt) / INT)));
+      }
+      c = 1.17 - pow(c / 5., 1.4);
+      return clamp(pow(abs(c), 8.), 0., 1.);
+    }
+    float web(vec2 a, float t) {
+      vec2 w = (vec2(vnoise(a * 3. + t * .05), vnoise(a * 3. + 7.3 - t * .04)) - .5) * .18;
+      float ca = caustic(a + w, t * .5, 2.37);
+      vec2 r = mat2(.825, .565, -.565, .825) * a;
+      float cb = caustic(r + w.yx + vec2(5.1, 2.7), t * .55 + 2.6, 3.71);
+      return clamp(ca * .8 + cb * .6, 0., 1.);
+    }
+    vec3 hexc(float r, float g, float b) { return vec3(r, g, b) / 255.; }
+
+    void main() {
+      float t = uTime;
+      vec2 frag = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);   // y down
+      vec2 uv = frag / uRes;                                        // 0..1, y down
+      float asp = uRes.y / uRes.x;
+      vec2 a = vec2(uv.x, uv.y * asp);                              // aspect-correct
+
+      // --- caustic web, sampled 3x for coloured fringes toward the edges
+      vec2 toC = uv - .5;
+      vec2 ca = toC * length(toC) * .012 * vec2(1., asp);
+      float cG = web(a, t);
+      float cR = web(a + ca, t);
+      float cB = web(a - ca, t);
+
+      // --- neon gradient: turquoise top -> electric cobalt bottom
+      float d = clamp(uv.y * .85 + (vnoise(a * 2. + t * .02) - .5) * .35, 0., 1.);
+      vec3 top = hexc(47., 243., 255.), mid = hexc(0., 168., 255.), bot = hexc(0., 51., 200.);
+      vec3 base = d < .5 ? mix(top, mid, d / .5) : mix(mid, bot, (d - .5) / .5);
+      base *= .82 + .3 * vnoise(a * 4. + vec2(t * .03, -t * .02));   // darker depth pockets
+      vec3 hi = hexc(234., 255., 255.);
+      vec3 col = vec3(base.r + cR * (hi.r - base.r) * 1.15,
+                      base.g + cG * (hi.g - base.g) * 1.15,
+                      base.b + cB * (hi.b - base.b) * 1.15);
+      col += pow(cG, 2.) * .25;                                     // poor man's bloom
+
+      // --- sun glare top-right + slowly turning god rays
+      vec2 sun = vec2(.78, -.08);
+      vec2 sd = (uv - sun) * vec2(1., asp);
+      float dist = length(sd);
+      float ang = atan(sd.y, sd.x);
+      float rays = noise1(ang * 26. + t * .06) * .6 + noise1(ang * 61. - t * .09) * .4;
+      rays = pow(clamp((rays - .42) * 2.2, 0., 1.), 2.) * exp(-dist * 2.4);
+      rays *= .75 + .25 * sin(t * .8 + ang * 9.);                   // shimmer
+      float glow = exp(-dist * 7.) * .45 + exp(-dist * 28.) * 1.1;
+      col += rays * .38 * hexc(214., 251., 255.) + glow * hexc(255., 246., 208.);
+
+      // --- twinkling 4-point sparkles (one possible per 110 px cell)
+      float cell = 110. * uPx;
+      vec2 cid = floor(frag / cell);
+      float sh = h2(cid + 3.7);
+      if (sh > .72) {
+        vec2 sp = (cid + .25 + .5 * vec2(h2(cid + 1.3), h2(cid + 8.1))) * cell;
+        vec2 q = (frag - sp) / uPx;
+        float L = 14. + 36. * h2(cid + 5.5);
+        float tw = pow(max(0., sin(t * (1.2 + 1.5 * h2(cid + 2.2)) + 6.28 * sh)), 6.);
+        float star = exp(-abs(q.y) / 1.3) * pow(max(0., 1. - abs(q.x) / L), 2.)
+                   + exp(-abs(q.x) / 1.3) * pow(max(0., 1. - abs(q.y) / L), 2.)
+                   + exp(-dot(q, q) / 18.) * 1.5;
+        col += star * tw * .9;
+      }
+
+      // --- bokeh orbs drifting slowly upward
+      for (int i = 0; i < 26; i++) {
+        float fi = float(i);
+        float r = (18. + 62. * h1(fi + 4.1)) * uPx;
+        vec2 pos = vec2(h1(fi + .3) + .02 * sin(t * .2 + fi), fract(h1(fi + 9.7) - t * (.004 + .008 * h1(fi + 2.9))));
+        pos = pos * (uRes + 2. * r) - r;
+        float dd = length(frag - pos) / r;
+        if (dd < 1.2) {
+          float k = h1(fi + 6.6);
+          vec3 bc = k < .25 ? hexc(159., 248., 255.) : k < .5 ? vec3(1.) : k < .75 ? hexc(127., 212., 255.) : hexc(255., 242., 184.);
+          float disc = pow(clamp(1. - dd, 0., 1.), .25) * step(dd, 1.) * .10 + exp(-pow((dd - .95) / .05, 2.)) * .12;
+          col += disc * bc * (.8 + .2 * sin(t * .7 + fi));
+        }
+      }
+
+      // --- lens flare ghosts on the line sun -> centre
+      vec2 sunPx = sun * uRes, cen = .5 * uRes;
+      for (int i = 0; i < 5; i++) {
+        float fi = float(i);
+        float tt = fi == 0. ? .55 : fi == 1. ? .95 : fi == 2. ? 1.25 : fi == 3. ? 1.6 : 1.85;
+        float rad = (fi == 0. ? 40. : fi == 1. ? 110. : fi == 2. ? 26. : fi == 3. ? 170. : 55.) * uPx;
+        float al  = fi == 0. ? .3 : fi == 1. ? .2 : fi == 2. ? .45 : fi == 3. ? .16 : .3;
+        vec3 fc   = fi == 0. ? hexc(125., 255., 207.) : fi == 1. ? hexc(106., 168., 255.) : fi == 2. ? hexc(255., 224., 138.) : fi == 3. ? hexc(176., 125., 255.) : hexc(125., 255., 245.);
+        vec2 g = sunPx + (cen - sunPx) * tt * 1.15;
+        float dd = length(frag - g) / rad;
+        float ring = pow(clamp(1. - dd, 0., 1.), .6) * al + exp(-pow((dd - 1.) / .06, 2.)) * al * .8;
+        col += ring * fc * (.85 + .15 * sin(t * .5 + fi * 2.));
+      }
+
+      // --- tone: filmic shoulder, vignette, extra saturation + contrast
+      col = col / (1. + col * .45) * 1.3;
+      col *= 1. - pow(clamp(length(toC) * 1.25, 0., 1.), 2.2) * .55;
+      float lum = dot(col, vec3(.299, .587, .114));
+      col = mix(vec3(lum), col, 1.45);
+      col = (col - .5) * 1.12 + .5;
+      gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
+    }`;
+
+  const sh = (type, src) => {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  };
+  let prog;
+  try {
+    prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  } catch (e) {
+    console.error('slop water shader:', e);
+    return;                                            // keep the still image
+  }
+  gl.useProgram(prog);
+  host.appendChild(canvas);
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'p');
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const uRes = gl.getUniformLocation(prog, 'uRes'), uTime = gl.getUniformLocation(prog, 'uTime'), uPx = gl.getUniformLocation(prog, 'uPx');
+
+  const SCALE = Math.min(window.devicePixelRatio || 1, 1);   // 1 px per css px is plenty under blurred glass
+  const resize = () => {
+    canvas.width = Math.round(innerWidth * SCALE);
+    canvas.height = Math.round(innerHeight * SCALE);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  };
+  resize();
+  addEventListener('resize', resize);
+
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const t0 = performance.now();
+  let last = 0;
+  function frame(now) {
+    if (!still) requestAnimationFrame(frame);
+    if (now - last < 33) return;                       // ~30 fps
+    last = now;
+    gl.uniform2f(uRes, canvas.width, canvas.height);
+    gl.uniform1f(uTime, 20 + (now - t0) / 1000);
+    gl.uniform1f(uPx, SCALE);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   requestAnimationFrame(frame);

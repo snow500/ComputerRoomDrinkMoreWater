@@ -73,6 +73,15 @@ body {
 }
 .waterline { display: none; }
 
+/* still-image background (water-bg.jpg) instead of the animated water */
+.waterbg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: #0aa0e8 url("water-bg.jpg") center / cover no-repeat;
+}
+
 /* ---------- heading ---------- */
 .brand {
   margin: 0;
