@@ -608,6 +608,12 @@ setInterval(tick, 2000);
       return clamp(ca * .8 + cb * .6, 0., 1.);
     }
     vec3 hexc(float r, float g, float b) { return vec3(r, g, b) / 255.; }
+    vec3 rainbow(float x) { return .5 + .5 * cos(6.28318 * (x + vec3(0., .33, .67))); }
+    vec3 hueRot(vec3 c, float a) {                     // rotate hue around the grey axis
+      const vec3 k = vec3(.57735);
+      float ca = cos(a);
+      return c * ca + cross(k, c) * sin(a) + k * dot(k, c) * (1. - ca);
+    }
 
     void main() {
       float t = uTime;
@@ -618,7 +624,7 @@ setInterval(tick, 2000);
 
       // --- caustic web, sampled 3x for coloured fringes toward the edges
       vec2 toC = uv - .5;
-      vec2 ca = toC * length(toC) * .012 * vec2(1., asp);
+      vec2 ca = toC * length(toC) * .035 * vec2(1., asp);
       float cG = web(a, t);
       float cR = web(a + ca, t);
       float cB = web(a - ca, t);
@@ -632,7 +638,8 @@ setInterval(tick, 2000);
       vec3 col = vec3(base.r + cR * (hi.r - base.r) * 1.15,
                       base.g + cG * (hi.g - base.g) * 1.15,
                       base.b + cB * (hi.b - base.b) * 1.15);
-      col += pow(cG, 2.) * .25;                                     // poor man's bloom
+      col += pow(cG, 2.) * .4;                                      // poor man's bloom
+      col += cG * rainbow(a.x * 2.5 + a.y * 1.7 + t * .12) * .45;   // holographic sheen
 
       // --- sun glare top-right + slowly turning god rays
       vec2 sun = vec2(.78, -.08);
@@ -643,25 +650,30 @@ setInterval(tick, 2000);
       rays = pow(clamp((rays - .42) * 2.2, 0., 1.), 2.) * exp(-dist * 2.4);
       rays *= .75 + .25 * sin(t * .8 + ang * 9.);                   // shimmer
       float glow = exp(-dist * 7.) * .45 + exp(-dist * 28.) * 1.1;
-      col += rays * .38 * hexc(214., 251., 255.) + glow * hexc(255., 246., 208.);
+      glow = exp(-dist * 4.5) * .7 + exp(-dist * 18.) * 1.6;
+      glow *= 1. + .18 * sin(t * 1.3);                             // the sun breathes
+      col += rays * .7 * hexc(214., 251., 255.) + glow * hexc(255., 246., 208.);
+      col += exp(-abs(sd.y) * 70.) * exp(-abs(sd.x) * 1.1) * .9 * hexc(140., 200., 255.);   // anamorphic streak
+      col += exp(-pow((dist - .36) / .03, 2.)) * rainbow(dist * 6. - t * .1) * .45;           // rainbow halo
+      col += exp(-pow((dist - .62) / .015, 2.)) * rainbow(dist * 9. + .3) * .22;
 
       // --- twinkling 4-point sparkles (one possible per 110 px cell)
-      float cell = 110. * uPx;
+      float cell = 70. * uPx;
       vec2 cid = floor(frag / cell);
       float sh = h2(cid + 3.7);
-      if (sh > .72) {
+      if (sh > .55) {
         vec2 sp = (cid + .25 + .5 * vec2(h2(cid + 1.3), h2(cid + 8.1))) * cell;
         vec2 q = (frag - sp) / uPx;
-        float L = 14. + 36. * h2(cid + 5.5);
+        float L = 20. + 60. * h2(cid + 5.5);
         float tw = pow(max(0., sin(t * (1.2 + 1.5 * h2(cid + 2.2)) + 6.28 * sh)), 6.);
         float star = exp(-abs(q.y) / 1.3) * pow(max(0., 1. - abs(q.x) / L), 2.)
                    + exp(-abs(q.x) / 1.3) * pow(max(0., 1. - abs(q.y) / L), 2.)
                    + exp(-dot(q, q) / 18.) * 1.5;
-        col += star * tw * .9;
+        col += star * tw * 1.4 * mix(vec3(1.), rainbow(sh * 3. + t * .2), .45);
       }
 
       // --- bokeh orbs drifting slowly upward
-      for (int i = 0; i < 26; i++) {
+      for (int i = 0; i < 48; i++) {
         float fi = float(i);
         float r = (18. + 62. * h1(fi + 4.1)) * uPx;
         vec2 pos = vec2(h1(fi + .3) + .02 * sin(t * .2 + fi), fract(h1(fi + 9.7) - t * (.004 + .008 * h1(fi + 2.9))));
@@ -670,7 +682,7 @@ setInterval(tick, 2000);
         if (dd < 1.2) {
           float k = h1(fi + 6.6);
           vec3 bc = k < .25 ? hexc(159., 248., 255.) : k < .5 ? vec3(1.) : k < .75 ? hexc(127., 212., 255.) : hexc(255., 242., 184.);
-          float disc = pow(clamp(1. - dd, 0., 1.), .25) * step(dd, 1.) * .10 + exp(-pow((dd - .95) / .05, 2.)) * .12;
+          float disc = pow(clamp(1. - dd, 0., 1.), .25) * step(dd, 1.) * .15 + exp(-pow((dd - .95) / .05, 2.)) * .2;
           col += disc * bc * (.8 + .2 * sin(t * .7 + fi));
         }
       }
@@ -686,15 +698,25 @@ setInterval(tick, 2000);
         vec2 g = sunPx + (cen - sunPx) * tt * 1.15;
         float dd = length(frag - g) / rad;
         float ring = pow(clamp(1. - dd, 0., 1.), .6) * al + exp(-pow((dd - 1.) / .06, 2.)) * al * .8;
-        col += ring * fc * (.85 + .15 * sin(t * .5 + fi * 2.));
+        col += ring * fc * 1.7 * (.85 + .15 * sin(t * .5 + fi * 2.));
+      }
+
+      // --- glitter dust: tiny fast-twinkling specks everywhere
+      vec2 gid = floor(frag / (9. * uPx));
+      float gh = h2(gid + 17.3);
+      if (gh > .975) {
+        vec2 gp = (gid + .5) * 9. * uPx;
+        float gd = length(frag - gp) / uPx;
+        col += exp(-gd * gd / 2.) * pow(max(0., sin(t * (3. + 4. * gh) + gh * 60.)), 4.) * 1.5 * rainbow(gh * 7.);
       }
 
       // --- tone: filmic shoulder, vignette, extra saturation + contrast
       col = col / (1. + col * .45) * 1.3;
       col *= 1. - pow(clamp(length(toC) * 1.25, 0., 1.), 2.2) * .55;
       float lum = dot(col, vec3(.299, .587, .114));
-      col = mix(vec3(lum), col, 1.45);
-      col = (col - .5) * 1.12 + .5;
+      col = mix(vec3(lum), col, 1.8);
+      col = (col - .5) * 1.18 + .5;
+      col = hueRot(col, .18 * sin(t * .15));                      // colours drift teal <-> violet
       gl_FragColor = vec4(clamp(col, 0., 1.), 1.);
     }`;
 

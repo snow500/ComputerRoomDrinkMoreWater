@@ -436,6 +436,7 @@ body {
               rgba(56, 142, 218, .15) 95%,
               rgba(56, 142, 218, 0) 100%);
   filter: blur(32px);               /* long, smooth fade-out at the edge */
+  opacity: .85;                     /* 15 % see-through; the text stays solid */
   z-index: -1;
 }
 .ai-bubble p {
