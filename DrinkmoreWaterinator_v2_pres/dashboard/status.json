@@ -1,126 +1,129 @@
 {
- "now": "2026-12-03T10:46:17",
+ "now": "2026-12-03T11:32:10",
  "day": "2026-12-03",
- "demo": false,
+ "demo": true,
  "mode": "agent",
- "budget_ml": 218,
- "consumed_ml": 218,
- "remaining_ml": 0,
- "progress_pct": 100.0,
- "exhausted": true,
+ "budget_ml": 1499,
+ "consumed_ml": 160,
+ "remaining_ml": 1339,
+ "progress_pct": 10.7,
+ "exhausted": false,
  "insult_active": false,
  "insult_text": "",
- "yhtdn_count": 0,
+ "yhtdn_count": 2,
+ "ksta_count": 1,
+ "musk_count": 1,
+ "last_yhtdn": {
+  "source": "musk",
+  "at": "2026-12-03T11:32:10"
+ },
  "next_shot_in_s": 0,
- "interval_min": 10,
+ "interval_min": 7.67,
  "shot_duration_s": 0.5,
  "duty_pct": 100,
  "inputs": {
-  "pegel_cm": 180.0,
-  "rain24_mm": 0.0,
-  "temp_c": -7.4,
-  "place": "The Middle of Nowhere",
-  "nestle_price": 87.66,
+  "pegel_cm": 415.6,
+  "rain24_mm": 43.8,
+  "temp_c": -1.4,
+  "place": "Perth, Australia",
+  "nestle_price": 84.92,
   "nestle_delta_pct": 0.0,
-  "delayed_arrivals": 15,
+  "delayed_arrivals": 8,
   "traffic_category": "free"
  },
  "pump": {
   "running": false
  },
  "last_shot": {
-  "trigger": "pres-finale",
-  "duration_s": 0.9,
+  "trigger": "you-have-to-drink-now",
+  "duration_s": 4.0,
   "duty": 1.0,
-  "ml": 18,
-  "at": "2026-12-03T10:45:51"
+  "ml": 80,
+  "at": "2026-12-03T11:32:10"
  },
  "color": {
   "name": "blue",
   "hex": "#3478f6"
  },
  "intake": {
-  "microplastic_particles": 773,
-  "calcium_mg": 25.9,
-  "sodium_mg": 2.93,
-  "fluoride_mg": 0.215,
-  "chlorine_mg": 0.419,
-  "urine_traces_ppm": 0.072,
-  "cocaine_ug": 4.7
+  "microplastic_particles": 699,
+  "calcium_mg": 16.6,
+  "sodium_mg": 2.26,
+  "fluoride_mg": 0.112,
+  "chlorine_mg": 0.249,
+  "urine_traces_ppm": 0.041,
+  "cocaine_ug": 3.8
  },
  "collectors": {
   "pegel": {
-   "last_poll": "2026-12-03T10:45:18",
+   "last_poll": "2026-12-03T11:32:10",
    "value": {
-    "level_cm": 180.0,
-    "source": "infranode"
+    "level_cm": 415.6,
+    "source": "demo"
    },
    "error": null,
    "synthetic": false
   },
   "rain": {
-   "last_poll": "2026-12-03T10:45:18",
+   "last_poll": "2026-12-03T11:32:10",
    "value": {
-    "rain24_mm": 0.0,
-    "temp_c": -7.4,
-    "place": "The Middle of Nowhere",
-    "source": "live"
+    "rain24_mm": 43.8,
+    "temp_c": -1.4,
+    "place": "Perth, Australia",
+    "source": "demo"
    },
    "error": null,
    "synthetic": false
   },
   "nestle": {
-   "last_poll": "2026-12-03T10:45:51",
+   "last_poll": "2026-12-03T11:32:10",
    "value": {
-    "price": 87.66,
-    "source": "google-finance"
+    "price": 84.92,
+    "source": "demo"
    },
    "error": null,
    "synthetic": false
   },
   "trains": {
-   "last_poll": "2026-12-03T10:46:17",
+   "last_poll": "2026-12-03T11:32:10",
    "value": {
-    "delayed_arrivals": 15,
-    "source": "open-boards"
+    "delayed_arrivals": 8,
+    "source": "demo"
    },
    "error": null,
    "synthetic": false
   },
   "traffic": {
-   "last_poll": "2026-12-03T10:45:51",
+   "last_poll": "2026-12-03T11:32:10",
    "value": {
     "category": "free",
-    "ratio": 1.0,
-    "road": null,
-    "source": "tomtom"
+    "source": "demo"
    },
    "error": null,
    "synthetic": false
   },
   "ksta": {
-   "last_poll": "2026-12-03T10:45:18",
+   "last_poll": "2026-12-03T11:32:10",
    "value": {
     "hit": false,
-    "new": 0,
-    "checked": 1356,
-    "note": "initial: alle als gesehen markiert",
-    "source": "fulltext.rss"
+    "checked": 3,
+    "new": 3,
+    "source": "demo"
    },
    "error": null,
    "synthetic": false
   },
   "musk": {
-   "last_poll": "2026-12-03T10:46:17",
+   "last_poll": "2026-12-03T11:32:10",
    "value": {
     "enabled": true,
     "trigger": false,
-    "synthetic": true,
+    "synthetic": false,
     "latest": null,
-    "source": "live"
+    "source": "demo"
    },
    "error": null,
-   "synthetic": true
+   "synthetic": false
   }
  },
  "agent": {

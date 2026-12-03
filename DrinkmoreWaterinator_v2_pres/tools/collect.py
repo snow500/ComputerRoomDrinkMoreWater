@@ -436,7 +436,8 @@ def load_state():
     if STATE_F.exists():
         return json.loads(STATE_F.read_text(encoding="utf-8"))
     return {"day": None, "budget_ml": 0, "consumed_ml": 0, "exhausted": False,
-            "yhtdn_count": 0, "next_shot_at": None, "nestle_ref": None,
+            "yhtdn_count": 0, "yhtdn_by_source": {"ksta": 0, "musk": 0},
+            "last_yhtdn": None, "next_shot_at": None, "nestle_ref": None,
             "interval_min": interval_min_of(None), "shot_duration_s": SHOT_MIN_S,
             "duty": DEFAULT_DUTY, "inputs": {"pegel_cm": None, "rain24_mm": None,
             "temp_c": None, "place": None, "nestle_price": None, "nestle_delta_pct": None,
@@ -627,6 +628,7 @@ def main():
     if values["musk"] and values["musk"].get("trigger"):
         yhtdn_sources.append(f"musk: {values['musk'].get('latest', 'X-Post')}")
     for src in yhtdn_sources:
+        origin = src.split(":", 1)[0]     # "ksta" | "musk" — Widget-Split (§7)
         if state["exhausted"]:
             log("yhtdn_denied", source=src)
             continue
@@ -634,6 +636,10 @@ def main():
             ml = est_ml(YHTDN_S, state["duty"])
             state["consumed_ml"] += ml
             state["yhtdn_count"] += 1
+            by_src = state.setdefault("yhtdn_by_source", {})
+            by_src[origin] = by_src.get(origin, 0) + 1
+            state["last_yhtdn"] = {"source": origin,
+                                   "at": now.isoformat(timespec="seconds")}
             state["last_shot"] = {"trigger": "you-have-to-drink-now", "duration_s": YHTDN_S,
                                   "duty": state["duty"], "ml": ml,
                                   "at": now.isoformat(timespec="seconds")}
@@ -708,6 +714,9 @@ def build_status(state, now, demo, collectors, mode, insult_active, insult_text,
         "progress_pct": round(100 * state["consumed_ml"] / state["budget_ml"], 1) if state["budget_ml"] else 0,
         "exhausted": state["exhausted"], "insult_active": insult_active,
         "insult_text": insult_text, "yhtdn_count": state["yhtdn_count"],
+        "ksta_count": (state.get("yhtdn_by_source") or {}).get("ksta", 0),
+        "musk_count": (state.get("yhtdn_by_source") or {}).get("musk", 0),
+        "last_yhtdn": state.get("last_yhtdn"),
         "next_shot_in_s": next_shot_in_s,
         "interval_min": state["interval_min"],
         "shot_duration_s": state["shot_duration_s"],

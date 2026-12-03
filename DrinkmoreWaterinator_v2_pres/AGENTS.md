@@ -163,7 +163,9 @@ vorhanden (`budget_fixed` loggen, mit Ausgangswerten).
                               "text": "Begründung", "at": "ISO"}},
   "budget_ml": 0, "consumed_ml": 0, "remaining_ml": 0, "progress_pct": 0.0,
   "exhausted": false, "insult_active": false, "insult_text": "",
-  "yhtdn_count": 0, "next_shot_in_s": 0, "interval_min": 0,
+  "yhtdn_count": 0, "ksta_count": 0, "musk_count": 0,
+  "last_yhtdn": {"source": "ksta", "at": "ISO"},
+  "next_shot_in_s": 0, "interval_min": 0,
   "shot_duration_s": 0.0, "duty_pct": 0,
   "inputs": {"pegel_cm": null, "rain24_mm": null, "temp_c": null, "place": null,
              "nestle_price": null, "nestle_delta_pct": null,
@@ -347,8 +349,10 @@ Regel-1-Fixierung, pro Show fix, Neuwurf beim Show-Reset.
 ### 12.3 Erzwungene YHTDN-Momente (Bühnen-Sicherheit)
 Beim ersten Tick eines Präsentationstags werden **2 Zeitpunkte zwischen Minute 1 und 13**
 gewürfelt (Mindestabstand 2 min; Quelle 1 = KSTA, Quelle 2 = Musk). Beim Erreichen feuert
-derselbe YHTDN-Codepfad (4 000 ms Shot, LED-Vorwarnung, Dashboard) — auf dem Dashboard
-nicht von echten Treffern unterscheidbar; das Log schreibt daneben `forced_yhtdn`.
+derselbe YHTDN-Codepfad (4 000 ms Shot, LED-Vorwarnung, Dashboard) — der Shot selbst ist
+auf dem Dashboard nicht von echten Treffern unterscheidbar; **sichtbar werden Beats
+trotzdem:** der Musk-Punkt klingelt bei jedem Musk-Quellen-YHTDN inkl. Beats, der
+KSTA-Zähler (`ksta_count`) steigt bei KSTA-Beats; das Log schreibt daneben `forced_yhtdn`.
 Die synthetischen Zufalls-Treffer (§4.6/§4.7) bleiben zusätzlich aktiv.
 **Show-Reset:** `rm data/state.json` vor Showbeginn (würfelt Beats **und Budget** neu, konsumiert 0).
 
