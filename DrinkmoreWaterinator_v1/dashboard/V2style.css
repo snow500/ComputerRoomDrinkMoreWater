@@ -116,6 +116,9 @@ body {
 .widget-ksta     { grid-area: ksta; }
 .widget-traffic  { grid-area: traffic; }
 .widget-temp     { grid-area: temp; }
+
+/* all widgets lie above the AI ellipse (it sits behind them) */
+.card { z-index: 2; }
 .ai-bubble       { grid-area: ai; }
 
 /* ---------- cards ---------- */
@@ -395,7 +398,7 @@ body {
 /* ---------- AI message: diffused oval, no hard bubble ---------- */
 .ai-bubble {
   position: relative;
-  z-index: 1;                       /* faded edge may lie over neighbouring widgets */
+  z-index: 1;                       /* faded edge glows behind the widgets */
   pointer-events: none;
   isolation: isolate;
   display: flex;
