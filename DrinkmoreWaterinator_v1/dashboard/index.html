@@ -2,250 +2,705 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>DRINKMOREWATERINATOR</title>
+<title>DrinkMoreWaterinator</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<style>
-  :root { --bg:#0e1116; --card:#1a1f29; --txt:#e8eaed; --dim:#8b93a1; --acc:#4fc3f7; }
-  * { box-sizing: border-box; margin: 0; }
-  body { background: var(--bg); color: var(--txt); font-family: -apple-system, "Segoe UI", sans-serif;
-         padding: 16px; }
-  h1 { font-size: 18px; letter-spacing: 3px; color: var(--acc); margin-bottom: 4px; }
-  .sub { color: var(--dim); font-size: 12px; margin-bottom: 14px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
-  .card { background: var(--card); border-radius: 12px; padding: 12px 14px; }
-  .card h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--dim);
-             margin-bottom: 6px; }
-  .big { font-size: 22px; font-weight: 600; }
-  .small { font-size: 12px; color: var(--dim); }
-  .bar { height: 14px; background: #2a3140; border-radius: 7px; overflow: hidden; margin: 8px 0; }
-  .bar > div { height: 100%; background: linear-gradient(90deg,#4fc3f7,#81d4fa); width: 0%;
-               transition: width .6s; }
-  .pump { font-size: 40px; text-align: center; min-height: 52px; }
-  .pump.on { animation: shake .3s infinite; }
-  @keyframes shake { 0%{transform:translateY(0)} 50%{transform:translateY(-4px)} 100%{transform:translateY(0)} }
-  .banner { background: #7b1f1f; padding: 12px; border-radius: 12px; margin-bottom: 10px;
-            display: none; font-weight: 600; }
-  .banner.show { display: block; }
-  .banner.done { background: #1f5c33; }
-  .dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px; }
-  .err { color: #ff8a80; font-size: 11px; }
-  .intake { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0;
-            border-bottom: 1px dashed #2a3140; }
-  .intake:last-of-type { border-bottom: none; }
-  .intake b { font-weight: 600; }
-  .intake span:first-child { color: var(--dim); }
-</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600,100&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="V2style.css">
 </head>
 <body>
-  <h1>DRINKMOREWATERINATOR</h1>
-  <div class="sub" id="clock">–</div>
 
-  <div class="banner" id="insult"></div>
+<div class="waterworld"></div>
+<div class="waterline"></div>
 
-  <div class="grid">
-    <div class="card">
-      <h3>Daily budget (Rhine + rain)</h3>
-      <div class="big"><span id="consumed">0</span> / <span id="budget">0</span> L</div>
-      <div class="bar"><div id="prog"></div></div>
-      <div class="small" id="budgetsrc">–</div>
-    </div>
+<h1 class="brand">DrinkMoreWaterinator</h1>
 
-    <div class="card">
-      <h3>Pump</h3>
-      <div class="pump" id="pump">💧</div>
-      <div class="small" id="pumpinfo">off</div>
-    </div>
+<main class="dashboard">
 
-    <div class="card">
-      <h3>Agent commentary · Why no water?</h3>
-      <div class="small" id="decision" style="color:var(--txt); font-size:13px; margin-bottom:4px;">–</div>
-      <div class="small" id="decisionmeta">–</div>
-    </div>
+  <!-- ===== top band ===== -->
+  <section class="card widget-daily">
+    <h2>Daily Water</h2>
+    <div class="big-value"><span id="budget">0,0</span><span class="unit">L</span></div>
+    <div class="donut"><svg id="doughnutSvg" viewBox="0 0 120 120"></svg></div>
+  </section>
 
-    <div class="card">
-      <h3 id="shotlabel">Next regular shot</h3>
-      <div class="big"><span id="nextshot">–</span> s</div>
-      <div class="small">Interval: <span id="interval">–</span> min ·
-        Duration: <span id="dur">–</span> s @ <span id="duty">–</span> %</div>
-    </div>
+  <section class="card widget-delays">
+    <h2>Delays Cologne Central</h2>
+    <div class="big-value"><span id="delays">–</span></div>
+  </section>
 
-    <div class="card">
-      <h3>Rhine level, Cologne</h3>
-      <div class="big"><span id="pegel">–</span> cm</div>
-      <div class="small" id="pegelsrc">–</div>
-    </div>
+  <section class="card widget-rain">
+    <h2>Rain — <span id="rainPlace">…</span></h2>
+    <div class="glasses" id="glasses"></div>
+    <div class="rain-mm"><b id="rainMm">–</b> mm in 24h</div>
+  </section>
 
-    <div class="card">
-      <h3>Rain at the random location (24h)</h3>
-      <div class="big"><span id="rain">–</span> mm</div>
-      <div class="small" id="place">–</div>
-    </div>
+  <section class="card widget-nestle">
+    <h2>Nestlé Stock</h2>
+    <div class="spark"><svg id="nestleSvg" viewBox="0 0 200 60" preserveAspectRatio="none"></svg></div>
+    <div class="chf"><span id="nestleChf">–</span> CHF</div>
+  </section>
 
-    <div class="card">
-      <h3>Temperature at the random location</h3>
-      <div class="big"><span id="temp">–</span> °C <span class="dot" id="coldot"></span> <span id="colorname"></span></div>
-      <div class="small">Rule 6 (LEDs later)</div>
-    </div>
+  <section class="card widget-lastshot">
+    <h2>Last Shot</h2>
+    <div class="big-value"><span id="lastShotMl">–</span><span class="unit">ml</span></div>
+  </section>
 
-    <div class="card">
-      <h3>Nestlé share price</h3>
-      <div class="big"><span id="nestle">–</span> CHF</div>
-      <div class="small">Δ since last trigger: <span id="nestledelta">–</span> %</div>
-    </div>
+  <section class="card widget-elon">
+    <h2>Elon Musk Tweets</h2>
+    <div class="dot-wrap"><div class="musk-dot" id="muskDot"></div></div>
+  </section>
 
-    <div class="card">
-      <h3>Delayed trains at Cologne Hbf</h3>
-      <div class="big"><span id="delays">–</span></div>
-      <div class="small">→ interval <span id="delaysmap">–</span> min</div>
-    </div>
+  <!-- ===== middle band ===== -->
+  <section class="card widget-temp">
+    <h2>Temperature — <span id="tempPlace">…</span></h2>
+    <div class="big-value"><span id="temp">–</span><span class="unit">°C</span></div>
+  </section>
 
-    <div class="card">
-      <h3>Zoo bridge traffic</h3>
-      <div class="big" id="traffic">–</div>
-      <div class="small">→ pressure <span id="trafficmap">–</span> %</div>
-    </div>
-
-    <div class="card">
-      <h3>"You have to drink now!"</h3>
-      <div class="big"><span id="yhtdn">0</span> ×</div>
-      <div class="small">KSTA: <span id="ksta">–</span> · Elon: <span id="musk">–</span></div>
-    </div>
-
-    <div class="card">
-      <h3>Microplastics intake</h3>
-      <div class="big"><span id="micro">–</span> particles</div>
-      <div class="small">tied to water dispensed · yes, that high · (invented data)</div>
-    </div>
-
-    <div class="card">
-      <h3>Minerals &amp; substances</h3>
-      <div class="intake"><span>Calcium</span><b id="ca">–</b></div>
-      <div class="intake"><span>Sodium</span><b id="na">–</b></div>
-      <div class="intake"><span>Fluoride</span><b id="f">–</b></div>
-      <div class="intake"><span>Chlorine</span><b id="cl">–</b></div>
-      <div class="intake"><span>Urine traces</span><b id="urine">–</b></div>
-      <div class="intake"><span>Cocaine</span><b id="coke">–</b></div>
-      <div class="small" style="margin-top:6px;">tied to water dispensed · (invented data)</div>
-    </div>
+  <div class="ai-bubble">
+    <p id="aiMessage">Your cells have been holding space for water all morning. Unlike you, they showed up. 70 ml, served with gratitude.</p>
   </div>
 
+  <section class="card widget-rhine">
+    <h2>Rhine Level</h2>
+    <div class="pole-wrap">
+      <div class="pole-scale" id="poleTicks"></div>
+      <div class="pole"><div class="pole-water" id="poleWater"></div></div>
+      <div class="pole-mark" id="poleMark">–</div>
+    </div>
+  </section>
+
+  <!-- ===== bottom band ===== -->
+  <section class="card widget-traffic">
+    <h2>Traffic Zoo Bridge</h2>
+    <div class="gauge"><svg id="gaugeSvg" viewBox="10 4 120 70"></svg></div>
+    <div class="traffic-label" id="trafficLabel">–</div>
+  </section>
+
+  <section class="card widget-ksta">
+    <h2>Kölner Stadt Anzeiger „Wasser"</h2>
+    <div class="drops" id="drops"></div>
+  </section>
+
+  <section class="card widget-mineral">
+    <h2>Mineral Intake</h2>
+    <div class="pie-flex">
+      <div class="pie-box"><svg id="pieSvg" viewBox="0 0 120 120"></svg></div>
+      <ul class="pie-legend" id="pieLegend"></ul>
+    </div>
+  </section>
+
+</main>
+
+<div class="mini-tag" id="demoTag">demo</div>
+<div class="mini-tag error" id="errNote">status.json unreachable</div>
+
 <script>
-function get(id) { return document.getElementById(id); }
-function esc(s) { return s == null ? "–" : String(s); }
+const $ = id => document.getElementById(id);
+const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+const safe = (v, f = '–') => (v === null || v === undefined || Number.isNaN(v)) ? f : v;
+const comma = n => String(n).replace('.', ',');
 
-// Countdown runs locally every second; target = server time + remaining seconds (absolute,
-// correct even when status.json gets stale between ticks).
-let nextShotTarget = null;
-let lastStatus = null;
+const AI_DEFAULT = 'Your cells have been holding space for water all morning. Unlike you, they showed up. 70 ml, served with gratitude.';
+// strip quotation marks around the agent's message
+const unquote = s => String(s).replace(/^[\s„“”"'»«]+|[\s„“”"'»«]+$/g, '');
 
-function renderCountdown() {
-  const el = get("nextshot");
-  if (lastStatus && lastStatus.exhausted) { el.textContent = "Done for today"; return; }
-  if (nextShotTarget == null) { el.textContent = "–"; return; }
-  const rest = Math.round((nextShotTarget - Date.now()) / 1000);
-  el.textContent = rest > 0 ? rest : "any second…";
+let lastMuskPoll = null;
+let muskTimer = null;
+let nestlePts = [];
+
+/* ---------- daily water: doughnut ---------- */
+function renderDoughnut(pct) {
+  const svg = $('doughnutSvg');
+  const r = 46, c = 2 * Math.PI * r, p = clamp(Number(pct) || 0, 0, 100), dash = p / 100 * c;
+  svg.innerHTML =
+    `<circle cx="60" cy="60" r="${r}" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="13"/>` +
+    `<circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--blue)" stroke-width="13" stroke-linecap="round" stroke-dasharray="${dash} ${c - dash}" transform="rotate(-90 60 60)"/>` +
+    `<text x="60" y="66" text-anchor="middle" class="donut-label">${p.toFixed(1)}%</text>`;
+}
+
+/* ---------- rain: water glasses ---------- */
+const RAIN_GLASSES = 6;
+const RAIN_MAX_MM = 50;                              // 50 mm in 24 h = all glasses full
+const MM_PER_GLASS = RAIN_MAX_MM / RAIN_GLASSES;     // ≈ 8.3 mm per glass
+function buildGlasses() {
+  const box = $('glasses');
+  box.innerHTML = '';
+  for (let i = 0; i < RAIN_GLASSES; i++) {
+    const g = document.createElement('div');
+    g.className = 'glass';
+    g.innerHTML = '<i></i>';
+    box.appendChild(g);
+  }
+}
+function renderRain(mm) {
+  let rem = Number(mm) || 0;
+  document.querySelectorAll('#glasses .glass i').forEach(f => {
+    f.style.height = (clamp(rem / MM_PER_GLASS, 0, 1) * 100) + '%';
+    rem -= MM_PER_GLASS;
+  });
+}
+
+/* ---------- nestlé: sparkline (fake, biased to look bad) ---------- */
+function nestleInit(price) {
+  if (nestlePts.length) return;
+  // random walk with uneven steps (sometimes a bigger jump),
+  // pinned so it starts ~4.5 % higher and ends at today's price
+  const start = price * 1.045, n = 22;
+  const walk = [0];
+  for (let i = 1; i <= n; i++) {
+    const jump = Math.random() < 0.2 ? 2.2 : 1;
+    walk.push(walk[i - 1] + (Math.random() - 0.5) * 2 * price * 0.011 * jump);
+  }
+  for (let i = 0; i < n; i++) {
+    nestlePts.push(start + (price - start) * i / n + walk[i] - walk[n] * i / n);
+  }
+  nestlePts.push(price);
+}
+function renderNestle(price) {
+  if (price === null || price === undefined || Number.isNaN(Number(price))) {
+    $('nestleChf').textContent = '–';
+    return;
+  }
+  price = Number(price);
+  nestleInit(price);
+  if (price !== nestlePts.at(-1)) {
+    nestlePts.push(price);
+    if (nestlePts.length > 48) nestlePts.shift();
+  }
+  const W = 200, H = 60, P = 8;
+  const min = Math.min(...nestlePts), max = Math.max(...nestlePts), span = (max - min) || 1;
+  const pts = nestlePts.map((v, i) =>
+    `${(P + i * (W - 2 * P) / (nestlePts.length - 1)).toFixed(1)},${(H - P - (v - min) / span * (H - 2 * P)).toFixed(1)}`
+  ).join(' ');
+  $('nestleSvg').innerHTML =
+    `<polygon class="spark-area" points="${P},${H - P} ${pts} ${W - P},${H - P}"/>` +
+    `<polyline class="spark-line" points="${pts}"/>`;
+  $('nestleChf').textContent = price.toFixed(2);
+}
+
+/* ---------- elon: dot lights up for 10 s ---------- */
+function renderMusk(col) {
+  const c = col && col.musk;
+  if (!c || c.last_poll === lastMuskPoll) return;
+  if (c.value && c.value.trigger) {
+    const dot = $('muskDot');
+    dot.classList.add('lit');
+    clearTimeout(muskTimer);
+    muskTimer = setTimeout(() => dot.classList.remove('lit'), 10000);
+  }
+  lastMuskPoll = c.last_poll;
+}
+
+/* ---------- rhine: measuring pole ---------- */
+function buildPole() {
+  const box = $('poleTicks');
+  for (let cm = 0; cm <= 600; cm += 100) {
+    const t = document.createElement('div');
+    t.className = 'tick';
+    t.style.bottom = (cm / 600 * 100) + '%';
+    t.textContent = cm;
+    box.appendChild(t);
+  }
+}
+function renderRhine(cm) {
+  const water = $('poleWater'), mark = $('poleMark');
+  if (cm === null || cm === undefined || Number.isNaN(Number(cm))) {
+    water.style.height = '0%';
+    mark.style.bottom = '0%';
+    mark.textContent = '–';
+    return;
+  }
+  const pct = clamp(Number(cm) / 600, 0, 1) * 100;
+  water.style.height = pct + '%';
+  mark.style.bottom = pct + '%';
+  mark.textContent = Math.round(Number(cm)) + ' cm';
+}
+
+/* ---------- traffic: 3-zone gauge ---------- */
+function arcPath(cx, cy, r, a0, a1) {
+  const rad = a => a * Math.PI / 180;
+  const x0 = cx + r * Math.cos(rad(a0)), y0 = cy - r * Math.sin(rad(a0));
+  const x1 = cx + r * Math.cos(rad(a1)), y1 = cy - r * Math.sin(rad(a1));
+  return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+function renderTraffic(cat) {
+  const svg = $('gaugeSvg');
+  const cx = 70, cy = 64, r = 50;
+  const zones = [
+    ['free', 180, 120, 'var(--sky)'],
+    ['slow', 120, 60, 'var(--blue)'],
+    ['gridlock', 60, 0, 'var(--navy)'],
+  ];
+  const active = String(cat || '').toLowerCase();
+  let html = zones.map(([name, a0, a1, col]) =>
+    `<path d="${arcPath(cx, cy, r, a0, a1)}" fill="none" stroke="${col}" stroke-width="13" opacity="${name === active ? 1 : .26}"/>`
+  ).join('');
+  const ang = ({ free: 150, slow: 90, gridlock: 30 })[active] ?? 90;
+  // tapered needle: wide at the hub, sharp tip reaching into the arc, short tail
+  const rad = ang * Math.PI / 180, nr = r - 4, half = 4.2, tail = 9;
+  const dx = Math.cos(rad), dy = -Math.sin(rad);          // direction
+  const px = -dy, py = dx;                                 // perpendicular
+  const pt = (x, y) => `${x.toFixed(2)},${y.toFixed(2)}`;
+  html += `<polygon class="needle" points="${[
+    pt(cx + nr * dx, cy + nr * dy),
+    pt(cx + half * px, cy + half * py),
+    pt(cx - tail * dx, cy - tail * dy),
+    pt(cx - half * px, cy - half * py),
+  ].join(' ')}"/>`;
+  html += `<circle cx="${cx}" cy="${cy}" r="7" fill="var(--ink)"/>`;
+  html += `<circle cx="${cx}" cy="${cy}" r="2.4" fill="#fff"/>`;
+  svg.innerHTML = html;
+  $('trafficLabel').textContent = active ? active : '–';
+}
+
+/* ---------- KSTA: one drop per "wasser" ---------- */
+const DROP_PATH = 'M12 2C12 2 5 10.6 5 15a7 7 0 0 0 14 0C19 10.6 12 2 12 2Z';
+function renderKsta(count) {
+  const n = Number(count) || 0;
+  const shown = Math.min(n, 48);
+  $('drops').innerHTML = Array.from({ length: shown }, (_, i) =>
+    `<svg viewBox="0 0 24 24" class="drop">` +
+      // soft light-blue dot in the round part of the drop
+      `<defs><radialGradient id="dropHl${i}">` +
+        `<stop offset="0" stop-color="#cdeeff" stop-opacity=".95"/>` +
+        `<stop offset=".55" stop-color="#9fdcfb" stop-opacity=".55"/>` +
+        `<stop offset="1" stop-color="#9fdcfb" stop-opacity="0"/>` +
+      `</radialGradient></defs>` +
+      `<path d="${DROP_PATH}"/>` +
+      `<circle cx="9.6" cy="14.6" r="2.8" fill="url(#dropHl${i})" stroke="none"/>` +
+    `</svg>`
+  ).join('');
+}
+
+/* ---------- mineral intake: pie ---------- */
+function renderPie(intake) {
+  const items = [
+    ['Microplastic', intake.microplastic_particles, 'particles'],
+    ['Calcium', intake.calcium_mg, 'mg'],
+    ['Sodium', intake.sodium_mg, 'mg'],
+    ['Fluoride', intake.fluoride_mg, 'mg'],
+    ['Chlorine', intake.chlorine_mg, 'mg'],
+    ['Cocaine', intake.cocaine_ug, 'µg'],
+  ];
+  const colors = ['var(--blue)', 'var(--cyan)', 'var(--deep)', 'var(--violet)', 'var(--ice)', 'var(--navy)'];
+  // log-scale so microplastic (counted in particles, not mg) doesn't eat the
+  // whole pie and tiny values still get a visible slice
+  const vals = items.map(([, v]) => Math.log1p(Math.max(Number(v) || 0, 0)));
+  const sum = vals.reduce((a, b) => a + b, 0) || 1;
+  const cx = 60, cy = 60, r = 52;
+  let a0 = 90, paths = '';
+  items.forEach(([name], i) => {
+    const frac = vals[i] / sum, a1 = a0 - 360 * frac;
+    const rad = a => a * Math.PI / 180;
+    const p0 = [cx + r * Math.cos(rad(a0)), cy - r * Math.sin(rad(a0))];
+    const p1 = [cx + r * Math.cos(rad(a1)), cy - r * Math.sin(rad(a1))];
+    paths += `<path d="M ${cx} ${cy} L ${p0[0].toFixed(2)} ${p0[1].toFixed(2)} A ${r} ${r} 0 ${frac > .5 ? 1 : 0} 1 ${p1[0].toFixed(2)} ${p1[1].toFixed(2)} Z" fill="${colors[i]}" stroke="rgba(255,255,255,.85)" stroke-width="1.4"/>`;
+    a0 = a1;
+  });
+  $('pieSvg').innerHTML = paths;
+  $('pieLegend').innerHTML = items.map(([name, v, unit], i) =>
+    `<li><i style="background:${colors[i]}"></i><b>${name}</b><span>${v == null ? '–' : Number(v).toLocaleString('en-US')} ${unit}</span></li>`
+  ).join('');
+}
+
+/* ---------- master render ---------- */
+function renderStatus(s) {
+  const i = s.inputs || {}, a = s.agent || {}, col = s.collectors || {};
+  const progress = Number(s.progress_pct) || 0;
+
+  // background water rises/falls with what's left to drink
+  document.documentElement.style.setProperty('--water-level', clamp(100 - progress, 0, 100).toFixed(1) + '%');
+  $('demoTag').style.display = s.demo ? 'block' : 'none';
+
+  // big number = today's target (daily budget); the doughnut shows how much of it is drunk
+  $('budget').textContent = comma(((Number(s.budget_ml) || 0) / 1000).toFixed(1));
+  renderDoughnut(progress);
+
+  $('delays').textContent = safe(i.delayed_arrivals);
+  $('lastShotMl').textContent = safe(s.last_shot && s.last_shot.ml);
+
+  const place = safe(i.place, '…');
+  $('rainPlace').textContent = place;
+  $('tempPlace').textContent = place;
+  renderRain(i.rain24_mm);
+  $('rainMm').textContent = safe(i.rain24_mm);
+  $('temp').textContent = safe(i.temp_c);
+
+  renderNestle(i.nestle_price);
+  renderMusk(col);
+  renderRhine(i.pegel_cm);
+  renderTraffic(i.traffic_category);
+  renderKsta(s.yhtdn_count);   // stand-in until status.json counts KSTA hits separately
+  renderPie(s.intake || {});
+
+  $('aiMessage').textContent = unquote((a.last_decision && a.last_decision.text) || AI_DEFAULT);
 }
 
 async function tick() {
   try {
-    const s = await (await fetch("status.json?t=" + Date.now())).json();
-    const i = s.inputs || {};
-    lastStatus = s;
-    const agent = s.agent || {};
-    const isAgent = s.mode === "agent";
-
-    get("clock").textContent = "Updated: " + s.now + " · Day " + (s.day || "–")
-      + (s.demo ? " · DEMO" : "") + (isAgent ? " · 🧠 AGENT MODE" : " · Formula mode");
-
-    const b = get("insult");
-    if (s.exhausted) { b.className = "banner done show";
-      b.textContent = "Daily budget reached. Water is closed until midnight. Thirst is your reward.";
-    } else if (isAgent && agent.available === false) { b.className = "banner show";
-      b.textContent = "🤖 Agent absent — no regular water until the next consultation. YHTDN still fires.";
-    } else if (s.insult_active) { b.className = "banner show"; b.textContent = s.insult_text; }
-    else { b.className = "banner"; }
-
-    get("consumed").textContent = (s.consumed_ml / 1000).toFixed(2);
-    get("budget").textContent = (s.budget_ml / 1000).toFixed(2);
-    get("prog").style.width = Math.min(100, s.progress_pct) + "%";
-    get("budgetsrc").textContent = i.place ? ("Random location: " + i.place) : "–";
-
-    const pe = get("pump");
-    const running = s.pump && s.pump.running;
-    pe.classList.toggle("on", !!running);
-    pe.textContent = running ? "💦" : "💧";
-    get("pumpinfo").textContent = s.last_shot
-      ? "last shot: " + s.last_shot.ml + " ml (" + s.last_shot.trigger + ")"
-      : "off";
-
-    const ld = agent.last_decision;
-    get("decision").textContent = ld ? ld.text
-      : (isAgent ? "The agent takes over at the next consultation."
-                 : "Formula mode: the rules from AGENTS.md section 5 decide.");
-    get("decisionmeta").textContent = ld ? (ld.action + " · " + esc(ld.at)) : "–";
-
-    const serverNow = new Date(s.now).getTime();
-    if (isAgent && typeof agent.next_consult_in_s === "number") {
-      nextShotTarget = serverNow + agent.next_consult_in_s * 1000;
-      get("shotlabel").textContent = "Next agent consultation";
-    } else if (typeof s.next_shot_in_s === "number") {
-      nextShotTarget = serverNow + s.next_shot_in_s * 1000;
-      get("shotlabel").textContent = "Next regular shot";
-    }
-    renderCountdown();
-    get("interval").textContent = esc(s.interval_min);
-    get("dur").textContent = esc(s.shot_duration_s);
-    get("duty").textContent = esc(s.duty_pct);
-
-    get("pegel").textContent = esc(i.pegel_cm);
-    get("pegelsrc").textContent = "budget factor source #1";
-
-    get("rain").textContent = esc(i.rain24_mm);
-    get("place").textContent = esc(i.place);
-
-    get("temp").textContent = esc(i.temp_c);
-    const c = s.color || {};
-    get("coldot").style.background = c.hex || "#8e8e93";
-    get("colorname").textContent = c.name || "";
-
-    get("nestle").textContent = esc(i.nestle_price);
-    get("nestledelta").textContent = esc(i.nestle_delta_pct);
-
-    get("delays").textContent = esc(i.delayed_arrivals);
-    get("delaysmap").textContent = esc(s.interval_min);
-
-    get("traffic").textContent = esc(i.traffic_category);
-    get("trafficmap").textContent = esc(s.duty_pct);
-
-    get("yhtdn").textContent = esc(s.yhtdn_count);
-    const col = s.collectors || {};
-    const kstaV = col.ksta && col.ksta.value;
-    get("ksta").textContent = kstaV
-      ? (kstaV.hit ? ("HIT: " + (kstaV.hit_article || "")) : ("scanning… (" + (kstaV.checked ?? 0) + " new)"))
-      : "–";
-    const muskV = col.musk && col.musk.value;
-    get("musk").textContent = muskV ? (muskV.enabled ? (muskV.synthetic ? "synthetic watch" : "watching") : "offline") : "–";
-
-    // Invented intake data (AGENTS.md §7) — coupled to water dispensed
-    const it = s.intake || {};
-    get("micro").textContent = it.microplastic_particles != null
-      ? Number(it.microplastic_particles).toLocaleString("en-US") : "–";
-    get("ca").textContent = it.calcium_mg != null ? it.calcium_mg + " mg" : "–";
-    get("na").textContent = it.sodium_mg != null ? it.sodium_mg + " mg" : "–";
-    get("f").textContent = it.fluoride_mg != null ? it.fluoride_mg + " mg" : "–";
-    get("cl").textContent = it.chlorine_mg != null ? it.chlorine_mg + " mg" : "–";
-    get("urine").textContent = it.urine_traces_ppm != null ? it.urine_traces_ppm + " ppm" : "–";
-    get("coke").textContent = it.cocaine_ug != null ? it.cocaine_ug + " µg" : "–";
-
-    // Show errors
-    for (const [name, c2] of Object.entries(col)) {
-      if (c2.error) console.warn(name, c2.error);
-    }
-  } catch (err) { console.error(err); }
+    const r = await fetch('status.json?t=' + Date.now(), { cache: 'no-store' });
+    renderStatus(await r.json());
+    $('errNote').style.display = 'none';
+  } catch (err) {
+    $('errNote').style.display = 'block';
+    console.error(err);
+  }
 }
+
+buildGlasses();
+buildPole();
 tick();
 setInterval(tick, 2000);
-setInterval(renderCountdown, 1000);
+</script>
+
+<script>
+/* =========================================================
+   Animated water background (WebGL)
+   Cartoon pool water: blue gradient, light caustic web between
+   rounded cells, darker offset shadows, a few bubbles.
+   Height = --water-level (set by renderStatus: 100 % − progress),
+   so the water sinks the more has been drunk.
+   ========================================================= */
+(function waterBackground() {
+  const host = document.querySelector('.waterworld');
+  const canvas = document.createElement('canvas');
+  const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
+  if (!gl) { host.classList.add('flat'); return; }
+  host.appendChild(canvas);
+
+  const VERT = `attribute vec2 p; void main(){ gl_Position = vec4(p, 0., 1.); }`;
+  const FRAG = `
+    precision highp float;
+    uniform vec2  uRes;
+    uniform float uTime;
+    uniform float uLevel;     // 0..1, share of the screen filled from the bottom
+    uniform float uScale;     // cell size in px
+    uniform float uDpr;       // device pixel ratio (for px sizes)
+
+    vec2 hash2(vec2 p) {
+      p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+      return fract(sin(p) * 43758.5453);
+    }
+    float hash1(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 15731.743); }
+    float vnoise(vec2 p) {
+      vec2 i = floor(p), f = fract(p);
+      vec2 u = f * f * (3. - 2. * f);
+      return mix(mix(hash1(i), hash1(i + vec2(1, 0)), u.x),
+                 mix(hash1(i + vec2(0, 1)), hash1(i + vec2(1, 1)), u.x), u.y);
+    }
+
+    vec2 cellPoint(vec2 id, float t) {
+      vec2 o = hash2(id);
+      return .5 + .38 * sin(t + 6.2831 * o);             // slowly wandering points
+    }
+    // x = distance to own point, y = "border" value: smooth-min distance to the
+    // other points minus own distance. The smooth-min rounds the cell corners
+    // (blobby cells like in the references instead of straight Voronoi edges).
+    vec4 cells(vec2 p, float t) {
+      vec2 n = floor(p), f = fract(p);
+      float F1 = 8.; vec2 nearest = vec2(0.);
+      for (int j = -1; j <= 1; j++)
+      for (int i = -1; i <= 1; i++) {
+        vec2 g = vec2(float(i), float(j));
+        float d = length(g + cellPoint(n + g, t) - f);
+        if (d < F1) { F1 = d; nearest = g; }
+      }
+      float k = 11., s = 0.;
+      for (int j = -2; j <= 2; j++)
+      for (int i = -2; i <= 2; i++) {
+        vec2 g = nearest + vec2(float(i), float(j));
+        if (i == 0 && j == 0) continue;
+        float d = length(g + cellPoint(n + g, t) - f);
+        s += exp(-k * d);
+      }
+      float other = -log(s) / k;
+      return vec4(F1, other - F1, 0., 0.);
+    }
+
+    vec2 warp(vec2 p, float t) {                       // organic, wobbly cell shapes
+      return p + .5 * vec2(vnoise(p * .9 + t * .15) - .5, vnoise(p * .9 + 7.3 - t * .12) - .5);
+    }
+
+    void main() {
+      vec2 frag = gl_FragCoord.xy;
+      float t = uTime;
+
+      float px = uDpr;
+      // --- surface line, gently waving ---
+      float surf = uLevel * uRes.y
+                 + 6. * px * sin(frag.x / px * .006 + t * .7)
+                 + 2. * px * sin(frag.x / px * .017 - t * 1.0);   // long, calm waves
+      if (frag.y > surf + 1.5 * px) { gl_FragColor = vec4(0.); return; }
+
+      vec2 p = frag / uScale + vec2(t * .025, t * .018);
+      vec2 q = warp(p, t);
+      float ct = t * .35;
+
+      // light caustic web: thin where cells meet, wider at junctions
+      vec4 c  = cells(q, ct);
+      float edge = c.y;
+      float w  = .025 + .045 * vnoise(q * 1.7 + t * .2);
+      float aa = fwidthSafe(edge);
+
+      // darker shadow web, offset down-right
+      vec4 cs = cells(warp(p + vec2(-.10, .13), t), ct);
+      float edgeS = cs.y;
+
+      // colours: mix of both references, dark at the bottom → light at the surface
+      vec3 deep  = vec3(.10, .29, .66);
+      vec3 mid   = vec3(.28, .60, .90);
+      vec3 turq  = vec3(.47, .82, .92);
+      float g = clamp(frag.y / max(surf, 1.) + .10 * (vnoise(p * .3) - .5), 0., 1.);
+      vec3 base  = mix(deep, mid, smoothstep(.0, .55, g));
+      base       = mix(base, turq, smoothstep(.55, 1., g));
+      // soft lighter blobs inside the cells
+      base = mix(base, base * 1.10 + .03, smoothstep(.35, .15, c.x) * .35);
+
+      vec3 shadow = base * .74;
+      vec3 light  = vec3(.88, .98, 1.);
+
+      vec3 col = base;
+      col = mix(col, shadow, 1. - smoothstep(w * 1.6, w * 1.6 + aa, edgeS));
+      col = mix(col, light,  1. - smoothstep(w, w + aa, edge));
+
+      // a few bubbles
+      vec2 cellId = floor(q);
+      float bh = hash1(cellId + 3.1);
+      if (bh > .55) {
+        vec2 bp = hash2(cellId + 9.7) * .6 + .2;
+        float bd = length(fract(q) - bp);
+        float br = .035 + .03 * hash1(cellId + 1.7);
+        col = mix(col, light, 1. - smoothstep(br, br + aa, bd));
+      }
+
+      // --- surface band: the water's edge seen from the side ---
+      float below = (surf - frag.y) / px;                   // css px under the surface
+      float fx = frag.x / px;
+      // soft glow just under the surface — no hard lines, so the glass
+      // widgets don't bend a sharp band into odd shapes
+      float bandH = 60. + 10. * sin(fx * .012 + t * .5);
+      vec3 surfCol = mix(turq, light, .5);
+      col = mix(col, surfCol, (1. - smoothstep(0., bandH, below)) * .75);
+      // thin, gentle highlight right at the top
+      col = mix(col, light, (1. - smoothstep(0., 4., below)) * .5);
+
+      // --- fade: softer contrast + paler colours so the widgets stay in front ---
+      const float FADE = .5;                               // 0 = full colour, 1 = very washed out
+      col = mix(col, base, FADE * .55);                    // web / shadows less contrasty
+      col = mix(col, vec3(.80, .92, .98), FADE * .45);     // towards a pale blue
+
+      float alpha = 1. - smoothstep(surf - 8. * px, surf + 1.5 * px, frag.y);   // soft top edge
+      gl_FragColor = vec4(col * alpha, alpha);
+    }`.replace('float aa = fwidthSafe(edge);', 'float aa = 1.6 / uScale;');
+
+  const sh = (type, src) => {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  };
+  let prog;
+  try {
+    prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  } catch (e) {
+    console.error('water shader:', e);
+    canvas.remove(); host.classList.add('flat'); return;
+  }
+  gl.useProgram(prog);
+
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'p');
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+  const U = n => gl.getUniformLocation(prog, n);
+  const uRes = U('uRes'), uTime = U('uTime'), uLevel = U('uLevel'), uScale = U('uScale'), uDpr = U('uDpr');
+
+  const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+  const resize = () => {
+    canvas.width = Math.round(innerWidth * DPR);
+    canvas.height = Math.round(innerHeight * DPR);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  };
+  resize();
+  addEventListener('resize', resize);
+
+  const targetLevel = () => {
+    const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--water-level'));
+    return Number.isFinite(v) ? Math.min(Math.max(v / 100, 0), 1) : 1;
+  };
+  let level = targetLevel(), last = 0;
+  const t0 = performance.now();
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (now - last < 33) return;                       // ~30 fps is plenty for slow water
+    last = now;
+    level += (targetLevel() - level) * 0.04;           // sink smoothly
+    gl.uniform2f(uRes, canvas.width, canvas.height);
+    gl.uniform1f(uTime, (now - t0) / 1000 * 0.35);     // slow motion
+    gl.uniform1f(uLevel, level);
+    gl.uniform1f(uScale, 95 * DPR);                    // cell size (smaller = more cells)
+    gl.uniform1f(uDpr, DPR);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+
+<script>
+/* =========================================================
+   Liquid glass for the widgets (after the ekino article
+   "Liquid Glass in CSS (and SVG)"):
+   - displacement map = horizontal red gradient + vertical green gradient
+     (acts like a lens over the whole widget)
+   - a blurred neutral-grey rounded rect masks the middle, so the
+     bending fades in smoothly towards the edges
+   - R / G / B displaced by slightly different amounts (chromatic aberration)
+   - specular rim light at 60° on top
+   Chromium only: SVG filter as backdrop-filter. Other browsers keep
+   the CSS blur fallback from V2style.css.
+   ========================================================= */
+const GLASS = {
+  bezelFrac: 0.25,      // width of the bending edge = 1/4 of the card's half-size (smaller side)
+  strength: 1.0,        // lens strength (100 %)
+  aberration: 0.06,     // extra displacement per colour channel (G +6 %, B +12 %)
+  softBlurBottom: 16,   // px, stronger blur for the 4 bottom widgets (traffic, KSTA, rain, mineral)
+  softBlur: 9,      // px, frosted blur behind the widgets (also hides displacement pixelation)
+  specAngleDeg: 60,     // light direction for the specular rim
+  specOpacity: 0.5,
+};
+
+// distance to the edge of a rounded rect + outward normal
+function edgeInfo(px, py, w, h, r) {
+  const qx = Math.abs(px - w / 2) - (w / 2 - r);
+  const qy = Math.abs(py - h / 2) - (h / 2 - r);
+  const sx = Math.sign(px - w / 2) || 1, sy = Math.sign(py - h / 2) || 1;
+  if (qx > 0 && qy > 0) {
+    const len = Math.hypot(qx, qy);
+    return { dist: r - len, nx: sx * qx / len, ny: sy * qy / len };
+  }
+  return qx > qy
+    ? { dist: r - qx, nx: sx, ny: 0 }
+    : { dist: r - qy, nx: 0, ny: sy };
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2)));
+}
+
+function buildGlassMaps(w, h, r) {
+  const bezel = Math.max(6, Math.min(w, h) / 2 * GLASS.bezelFrac);
+  const mk = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+
+  /* --- displacement map --- */
+  const dC = mk(), d = dC.getContext('2d');
+  d.fillStyle = 'rgb(0,0,128)';
+  d.fillRect(0, 0, w, h);
+  d.globalCompositeOperation = 'lighter';
+  // red: left edge pulls from the right, right edge from the left (lens)
+  const gx = d.createLinearGradient(0, 0, w, 0);
+  gx.addColorStop(0, 'rgb(255,0,0)'); gx.addColorStop(1, 'rgb(0,0,0)');
+  d.fillStyle = gx; d.fillRect(0, 0, w, h);
+  // green: top edge pulls from below, bottom edge from above
+  const gy = d.createLinearGradient(0, 0, 0, h);
+  gy.addColorStop(0, 'rgb(0,255,0)'); gy.addColorStop(1, 'rgb(0,0,0)');
+  d.fillStyle = gy; d.fillRect(0, 0, w, h);
+  // neutral grey mask over the middle, blurred → smooth fade towards the edges
+  d.globalCompositeOperation = 'source-over';
+  d.filter = `blur(${(bezel / 2).toFixed(1)}px)`;
+  d.fillStyle = 'rgb(128,128,128)';
+  roundRect(d, bezel * .6, bezel * .6, w - bezel * 1.2, h - bezel * 1.2, Math.max(0, r - bezel * .6));
+  d.fill();
+  d.filter = 'none';
+
+  /* --- specular rim light --- */
+  const a = GLASS.specAngleDeg * Math.PI / 180;
+  const lx = Math.cos(a), ly = -Math.sin(a);               // screen y points down
+  const sC = mk(), s = sC.getContext('2d');
+  const sImg = s.createImageData(w, h);
+  const rim = bezel * .6;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const e = edgeInfo(x + .5, y + .5, w, h, r);
+      if (e.dist < 0 || e.dist >= rim) continue;
+      const t = e.dist / rim, i = (y * w + x) * 4;
+      const spec = Math.abs(e.nx * lx + e.ny * ly) ** 2 * (1 - t) ** 2;
+      sImg.data[i] = sImg.data[i + 1] = sImg.data[i + 2] = 255;
+      sImg.data[i + 3] = spec * GLASS.specOpacity * 255;
+    }
+  }
+  s.putImageData(sImg, 0, 0);
+
+  return { disp: dC.toDataURL(), spec: sC.toDataURL(), scale: bezel * 1.6 * GLASS.strength };
+}
+
+const isChromium = !!(navigator.userAgentData && navigator.userAgentData.brands
+  .some(b => /Chromium|Google Chrome|Microsoft Edge/.test(b.brand)));
+
+if (isChromium) {
+  const NS = 'http://www.w3.org/2000/svg';
+  const holder = document.createElementNS(NS, 'svg');
+  holder.setAttribute('width', 0); holder.setAttribute('height', 0);
+  holder.style.position = 'absolute';
+  const defs = document.createElementNS(NS, 'defs');
+  holder.appendChild(defs);
+  document.body.appendChild(holder);
+  document.documentElement.classList.add('liquid-glass');
+
+  const applyGlass = (card, idx) => {
+    const w = Math.round(card.offsetWidth), h = Math.round(card.offsetHeight);
+    if (!w || !h) return;
+    const r = Math.min(parseFloat(getComputedStyle(card).borderTopLeftRadius) || 0, w / 2, h / 2);
+    const m = buildGlassMaps(w, h, r);
+    const id = 'lg-' + idx;
+    let f = document.getElementById(id);
+    if (!f) { f = document.createElementNS(NS, 'filter'); f.id = id; defs.appendChild(f); }
+    f.setAttribute('x', 0); f.setAttribute('y', 0);
+    f.setAttribute('width', w); f.setAttribute('height', h);
+    f.setAttribute('filterUnits', 'userSpaceOnUse');
+    f.setAttribute('color-interpolation-filters', 'sRGB');
+    const s = m.scale, ab = GLASS.aberration;
+    const blur = card.matches('.widget-traffic, .widget-ksta, .widget-rain, .widget-mineral')
+      ? GLASS.softBlurBottom : GLASS.softBlur;
+    const disp = (k, res) =>
+      `<feDisplacementMap in="SourceGraphic" in2="map" scale="${(s * k).toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="${res}"/>`;
+    const keep = (inp, row, res) =>                    // keep only one colour channel
+      `<feColorMatrix in="${inp}" type="matrix" values="${row}" result="${res}"/>`;
+    f.innerHTML =
+      `<feImage href="${m.disp}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map"/>` +
+      disp(1, 'dR') + disp(1 + ab, 'dG') + disp(1 + 2 * ab, 'dB') +
+      keep('dR', '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0', 'cR') +
+      keep('dG', '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0', 'cG') +
+      keep('dB', '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0', 'cB') +
+      `<feBlend in="cR" in2="cG" mode="screen" result="cRG"/>` +
+      `<feBlend in="cRG" in2="cB" mode="screen" result="refr"/>` +
+      `<feGaussianBlur in="refr" stdDeviation="${blur}" edgeMode="duplicate" result="soft"/>` +
+      `<feImage href="${m.spec}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="spec"/>` +
+      `<feComposite in="spec" in2="soft" operator="over"/>`;
+    card.style.backdropFilter = `url(#${id})`;
+  };
+
+  const cards = [...document.querySelectorAll('.card')];
+  const sizes = new Map();
+  const ro = new ResizeObserver(entries => {
+    entries.forEach(en => {
+      const c = en.target, key = c.offsetWidth + 'x' + c.offsetHeight;
+      if (sizes.get(c) === key) return;
+      sizes.set(c, key);
+      applyGlass(c, cards.indexOf(c));
+    });
+  });
+  cards.forEach(c => ro.observe(c));
+}
 </script>
 </body>
 </html>
