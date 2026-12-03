@@ -22,8 +22,9 @@
   --water:  rgba(17, 151, 219, .22);
 
   /* fonts */
-  --font-display: "Bagel Fat One", "Arial Rounded MT Bold", system-ui, sans-serif;  /* headline + numbers */
-  --font-title:   "Nunito", "Arial Rounded MT Bold", system-ui, sans-serif;         /* widget titles */
+  --font-display: "Helvetica Neue", Helvetica, Arial, sans-serif;  /* headline + numbers (system font, no download) */
+  --display-weight: 700;            /* Helvetica Bold (400 = Regular) */
+  --font-title:   "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif;   /* widget titles, legend, small text */
   --font-ai:      "Fraunces", Georgia, serif;                                        /* AI message */
 
   --gap: clamp(8px, .9vw, 14px);
@@ -78,8 +79,9 @@ body {
   text-align: center;
   font-family: var(--font-display);
   font-size: clamp(28px, 3.4vw, 48px);
-  font-weight: 400;                 /* Bagel Fat One only has one (very fat) weight */
-  letter-spacing: .01em;
+  font-weight: 900;                 /* heaviest Helvetica Neue available (= Bold on the Mac) … */
+  -webkit-text-stroke: .045em currentColor;   /* … made extra heavy with an outline in the same colour */
+  letter-spacing: .02em;            /* a little more air so the thicker letters don't touch */
 }
 
 /* ---------- grid ----------
@@ -94,7 +96,7 @@ body {
   display: grid;
   gap: var(--gap);
   grid-template-columns: 1.25fr 1.15fr .9fr 1.25fr;
-  grid-template-rows: 1.1fr .7fr 1fr .7fr 1fr;
+  grid-template-rows: 1.1fr .7fr 1fr .62fr 1.1fr;   /* bottom row a bit taller for two-line place names */
   grid-template-areas:
     "daily   delays lastshot nestle"
     "daily   ai     ai       elon"
@@ -141,15 +143,15 @@ body {
   margin: 0 0 6px;
   color: var(--title);
   font-family: var(--font-title);
-  font-weight: 900;
+  font-weight: 600;                 /* IBM Plex Sans SemiBold */
   font-size: clamp(13px, 1.25vw, 17px);
   line-height: 1.25;
 }
 
-/* all the numbers: Bagel Fat One */
+/* all the numbers: Inter Bold */
 .big-value, .chf, .pole-mark, .rain-mm b, .traffic-label {
   font-family: var(--font-display);
-  font-weight: 400;
+  font-weight: var(--display-weight);
 }
 .donut-label { font-family: var(--font-display); }
 
@@ -178,7 +180,7 @@ body {
   justify-content: center;
 }
 .donut svg { height: 100%; max-width: 100%; }
-.donut-label { fill: var(--ink); font-size: 18px; font-weight: 400; }
+.donut-label { fill: var(--ink); font-size: 18px; font-weight: var(--display-weight); }
 /* script draws the track white — make it visible on a white card */
 .donut circle:first-child { stroke: var(--line); }
 
@@ -225,12 +227,14 @@ body {
   left: calc(40% + 30px);
   bottom: var(--rhine-level) !important;
   transform: translateY(-6px);          /* sits just above the waterline */
-  font-weight: 400;
+  font-weight: var(--display-weight);
   font-size: clamp(22px, 2.4vw, 36px);
   white-space: nowrap;
 }
 
 /* ---------- 4. rain: water glasses ---------- */
+/* long place names may wrap (never cut off); title sits a bit tighter */
+.widget-rain h2 { margin-bottom: 2px; }
 .glasses {
   flex: 1;
   min-height: 0;
@@ -238,13 +242,13 @@ body {
   align-items: flex-end;
   justify-content: center;
   gap: clamp(6px, .7vw, 10px);
-  padding: 4px 0 8px;
+  padding: 2px 0 6px;
 }
 .glass {
   position: relative;
-  width: clamp(22px, 2.5vw, 38px);
-  height: 90%;
-  max-height: 96px;
+  width: clamp(19px, 2.2vw, 33px);
+  height: clamp(32px, 4.45vh, 51px);     /* fixed size, no matter how long the title is */
+  flex-shrink: 0;
   border: 3px solid var(--ink);          /* rim = headline colour */
   border-top: none;
   border-radius: 0 0 7px 7px;
@@ -258,7 +262,7 @@ body {
   height: 0;
   background: var(--blue);               /* plain water, no highlight */
 }
-.rain-mm { font-family: var(--font-title); font-weight: 900; font-size: 14px; color: var(--ink); line-height: 1; white-space: nowrap; letter-spacing: -.04em; }
+.rain-mm { font-family: var(--font-title); font-weight: 600; font-size: 14px; color: var(--ink); line-height: 1; white-space: nowrap; letter-spacing: -.04em; }
 .rain-mm b { color: var(--ink); font-size: clamp(26px, 2.6vw, 40px); margin-right: 4px; letter-spacing: normal; }
 
 /* ---------- 5. temperature ---------- */
@@ -270,7 +274,7 @@ body {
 .spark svg { width: 100%; height: 100%; display: block; }
 .spark-line { fill: none; stroke: var(--deep); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .spark-area { fill: var(--water); stroke: none; }
-.chf { margin-top: 4px; font-weight: 400; font-size: clamp(24px, 2.6vw, 40px); line-height: 1; white-space: nowrap; }
+.chf { margin-top: 4px; font-weight: var(--display-weight); font-size: clamp(24px, 2.6vw, 40px); line-height: 1; white-space: nowrap; }
 
 /* ---------- 8. traffic gauge ---------- */
 .gauge {
@@ -282,7 +286,7 @@ body {
 }
 .gauge svg { width: 100%; height: 100%; }
 .needle { fill: var(--ink); stroke: var(--ink); stroke-width: 1; stroke-linejoin: round; }
-.traffic-label { text-align: center; font-weight: 400; text-transform: capitalize; font-size: clamp(28px, 3vw, 46px); line-height: 1; }
+.traffic-label { text-align: center; font-weight: var(--display-weight); text-transform: capitalize; font-size: clamp(28px, 3vw, 46px); line-height: 1; }
 /* all three zones at full colour (script dims the inactive ones — CSS overrides) */
 #gaugeSvg path { opacity: 1; }
 
@@ -304,21 +308,62 @@ body {
   -webkit-backdrop-filter: blur(30px) saturate(1.4);
 }
 
-/* ---------- 10. elon: dot in the centre ---------- */
-.dot-wrap {
-  flex: 1;
+/* ---------- 10. elon: drop on the water + ripple when he tweets ----------
+   The script adds .lit to #muskDot for 10 s after a tweet.
+   The dot sits right of centre and vertically centred in the whole widget,
+   so the round ripples have room and stay inside the widget. */
+.widget-elon .dot-wrap {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
+  padding-right: 24%;
 }
 .musk-dot {
+  --ring-end: clamp(56px, 9vh, 84px);              /* final ring diameter */
+  position: relative;
   width: clamp(16px, 1.8vw, 26px);
   aspect-ratio: 1;
   border-radius: 50%;
   background: var(--navy);
-  transition: background .3s;
 }
-.musk-dot.lit { background: var(--sky); }
+/* rings 1 + 2: pseudo-elements centred on the dot */
+.musk-dot::before,
+.musk-dot::after {
+  content: "";
+  position: absolute;
+  left: 50%; top: 50%;
+  translate: -50% -50%;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 3px solid #7ccbf4;                         /* light blue */
+  box-shadow: 0 0 6px rgba(124, 203, 244, .6);
+  opacity: 0;
+  pointer-events: none;
+}
+.musk-dot.lit::before,
+.musk-dot.lit::after { animation: ripple 2.5s ease-out 4 both; }
+.musk-dot.lit::after { animation-delay: .8s; }
+@keyframes ripple {
+  0%   { opacity: 1;  border-width: 3.5px; }
+  60%  { opacity: .7; }
+  100% { opacity: 0;  border-width: 1.5px; width: var(--ring-end); height: var(--ring-end); }
+}
+/* ring 3: the dot's own outline growing outward */
+.musk-dot { outline: 0 solid rgba(124, 203, 244, 0); }
+.musk-dot.lit { animation: ripple-outline 2.5s ease-out 1.6s 4 both; }
+@keyframes ripple-outline {
+  0%   { outline: 3.5px solid rgba(124, 203, 244, 1);  outline-offset: 0; }
+  60%  { outline-color: rgba(124, 203, 244, .7); }
+  100% { outline: 1.5px solid rgba(124, 203, 244, 0);
+         outline-offset: calc((var(--ring-end) - clamp(16px, 1.8vw, 26px)) / 2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .musk-dot.lit { background: var(--sky); animation: none; }
+  .musk-dot.lit::before, .musk-dot.lit::after { animation: none; }
+}
 
 /* ---------- 11. mineral intake: pie ---------- */
 .pie-flex {
@@ -337,15 +382,15 @@ body {
   list-style: none;
   margin: 0;
   padding: 0;
-  font-family: var(--font-title);   /* Nunito for names + values */
+  font-family: var(--font-title);   /* IBM Plex Sans for names + values */
   font-size: 12px;
   display: grid;
   gap: 4px;
 }
-.pie-legend b { font-weight: 900; color: var(--ink); }
+.pie-legend b { font-weight: 600; color: var(--ink); }
 .pie-legend li { display: grid; grid-template-columns: 10px auto; column-gap: 6px; align-items: center; }
 .pie-legend i { width: 10px; height: 10px; border-radius: 2px; grid-row: span 2; }
-.pie-legend span { grid-column: 2; color: var(--ink); font-weight: 700; }
+.pie-legend span { grid-column: 2; color: var(--ink); font-weight: 400; }
 
 /* ---------- AI message: diffused oval, no hard bubble ---------- */
 .ai-bubble {
@@ -358,6 +403,7 @@ body {
   justify-content: center;
   text-align: center;
   padding: 0 clamp(24px, 4vw, 64px);
+  translate: 0 clamp(8px, 1.6vh, 16px);   /* ellipse + text nudged a little down */
 }
 .ai-bubble::before {
   content: "";
@@ -369,14 +415,14 @@ body {
               rgba(150, 212, 248, .97) 0%,
               rgba(140, 205, 245, .97) 5%,
               rgba(115, 184, 238, .97) 20%,
-              rgba(88, 158, 226, .97) 35%,
-              rgba(62, 135, 218, .98) 50%,
-              rgba(40, 115, 210, .99) 62%,
-              rgba(28, 108, 212, 1) 73%,
-              rgba(28, 108, 212, .80) 81%,
-              rgba(28, 108, 212, .45) 89%,
-              rgba(28, 108, 212, .15) 95%,
-              rgba(28, 108, 212, 0) 100%);
+              rgba(106, 176, 234, .97) 35%,
+              rgba(88, 162, 228, .98) 50%,
+              rgba(70, 150, 222, .99) 62%,
+              rgba(56, 142, 218, 1) 73%,
+              rgba(56, 142, 218, .80) 81%,
+              rgba(56, 142, 218, .45) 89%,
+              rgba(56, 142, 218, .15) 95%,
+              rgba(56, 142, 218, 0) 100%);
   filter: blur(32px);               /* long, smooth fade-out at the edge */
   z-index: -1;
 }

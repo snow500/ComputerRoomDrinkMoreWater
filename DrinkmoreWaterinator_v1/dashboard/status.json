@@ -1,28 +1,28 @@
 {
- "now": "2026-12-01T17:32:37",
- "day": "2026-12-01",
- "demo": true,
+ "now": "2026-12-02T21:46:52",
+ "day": "2026-12-02",
+ "demo": false,
  "mode": "formel",
- "budget_ml": 3831,
- "consumed_ml": 415,
- "remaining_ml": 3416,
- "progress_pct": 10.8,
+ "budget_ml": 1466,
+ "consumed_ml": 620,
+ "remaining_ml": 846,
+ "progress_pct": 42.3,
  "exhausted": false,
  "insult_active": false,
  "insult_text": "",
- "yhtdn_count": 1,
- "next_shot_in_s": 222.9,
- "interval_min": 7.67,
- "shot_duration_s": 3.64,
+ "yhtdn_count": 3,
+ "next_shot_in_s": 599.6,
+ "interval_min": 10,
+ "shot_duration_s": 0.5,
  "duty_pct": 100,
  "inputs": {
-  "pegel_cm": 237.6,
-  "rain24_mm": 27.1,
-  "temp_c": 10.9,
-  "place": "Windhoek, Namibia",
-  "nestle_price": 84.96,
-  "nestle_delta_pct": 0.224,
-  "delayed_arrivals": 8,
+  "pegel_cm": 188.0,
+  "rain24_mm": 7.6,
+  "temp_c": 28.0,
+  "place": "The Middle of Nowhere",
+  "nestle_price": 87.56,
+  "nestle_delta_pct": 0.0,
+  "delayed_arrivals": 13,
   "traffic_category": "free"
  },
  "pump": {
@@ -30,100 +30,107 @@
  },
  "last_shot": {
   "trigger": "regular",
-  "duration_s": 3.64,
-  "duty": 1.0,
-  "ml": 73,
-  "at": "2026-12-01T17:29:15"
+  "duration_s": 4.2,
+  "duty": 0.7,
+  "ml": 59,
+  "at": "2026-12-02T21:45:20"
  },
  "color": {
-  "name": "green",
-  "hex": "#34c759"
+  "name": "orange",
+  "hex": "#ff9500"
  },
  "intake": {
-  "microplastic_particles": 1664,
-  "calcium_mg": 53.6,
-  "sodium_mg": 6.12,
-  "fluoride_mg": 0.259,
-  "chlorine_mg": 0.619,
-  "urine_traces_ppm": 0.152,
-  "cocaine_ug": 9.6
+  "microplastic_particles": 2325,
+  "calcium_mg": 74.4,
+  "sodium_mg": 8.06,
+  "fluoride_mg": 0.496,
+  "chlorine_mg": 0.992,
+  "urine_traces_ppm": 0.217,
+  "cocaine_ug": 11.5
  },
  "collectors": {
   "pegel": {
-   "last_poll": "2026-12-01T17:32:37",
+   "last_poll": "2026-12-02T21:46:52",
    "value": {
-    "level_cm": 237.6,
-    "source": "demo"
+    "level_cm": 188.0,
+    "source": "infranode"
    },
    "error": null,
    "synthetic": false
   },
   "rain": {
-   "last_poll": "2026-12-01T17:32:37",
+   "last_poll": "2026-12-02T21:46:52",
    "value": {
-    "rain24_mm": 27.1,
-    "temp_c": 10.9,
-    "place": "Windhoek, Namibia",
-    "source": "demo"
+    "rain24_mm": 7.6,
+    "temp_c": 28.0,
+    "place": "The Middle of Nowhere",
+    "source": "live"
    },
    "error": null,
    "synthetic": false
   },
   "nestle": {
-   "last_poll": "2026-12-01T17:32:37",
+   "last_poll": "2026-12-02T21:46:52",
    "value": {
-    "price": 84.96,
-    "source": "demo"
+    "price": 87.56,
+    "source": "google-finance"
    },
    "error": null,
    "synthetic": false
   },
   "trains": {
-   "last_poll": "2026-12-01T17:32:37",
+   "last_poll": "2026-12-02T21:46:52",
    "value": {
-    "delayed_arrivals": 8,
-    "source": "demo"
+    "delayed_arrivals": 13,
+    "source": "open-boards"
    },
    "error": null,
    "synthetic": false
   },
   "traffic": {
-   "last_poll": "2026-12-01T17:32:37",
+   "last_poll": "2026-12-02T21:46:52",
    "value": {
     "category": "free",
-    "source": "demo"
+    "ratio": 1.0,
+    "road": null,
+    "source": "tomtom"
    },
    "error": null,
    "synthetic": false
   },
   "ksta": {
-   "last_poll": "2026-12-01T17:32:37",
+   "last_poll": "2026-12-02T21:46:52",
    "value": {
     "hit": false,
-    "checked": 3,
-    "new": 3,
-    "source": "demo"
+    "new": 0,
+    "checked": 1350,
+    "note": "initial: alle als gesehen markiert",
+    "source": "fulltext.rss"
    },
    "error": null,
    "synthetic": false
   },
   "musk": {
-   "last_poll": "2026-12-01T17:32:37",
+   "last_poll": "2026-12-02T21:46:52",
    "value": {
     "enabled": true,
     "trigger": false,
-    "synthetic": false,
+    "synthetic": true,
     "latest": null,
-    "source": "demo"
+    "source": "live"
    },
    "error": null,
-   "synthetic": false
+   "synthetic": true
   }
  },
  "agent": {
   "available": true,
   "next_consult_in_s": 0.0,
-  "next_consult_at": "2026-12-01T17:10:28",
-  "last_decision": null
+  "next_consult_at": null,
+  "last_decision": {
+   "action": "shot",
+   "text": "13 trains are late and so are you. 620 ml down, 846 to go. Even the Rhine is ahead of you today.",
+   "at": "2026-12-02T21:49:20"
+  }
  }
 }

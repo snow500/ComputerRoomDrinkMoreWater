@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600,100&family=Nunito:wght@400;600;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@1,9..144,600,100&family=IBM+Plex+Sans:wght@400;600&display=swap">
 <link rel="stylesheet" href="V2style.css">
 </head>
 <body>
@@ -261,7 +261,7 @@ function renderKsta(count) {
   const n = Number(count) || 0;
   const shown = Math.min(n, 48);
   $('drops').innerHTML = Array.from({ length: shown }, (_, i) =>
-    `<svg viewBox="0 0 24 24" class="drop"${i % 2 ? ' style="opacity:.72"' : ''}>` +
+    `<svg viewBox="0 0 24 24" class="drop">` +
       // soft light-blue dot in the round part of the drop
       `<defs><radialGradient id="dropHl${i}">` +
         `<stop offset="0" stop-color="#cdeeff" stop-opacity=".95"/>` +
@@ -348,6 +348,15 @@ async function tick() {
     console.error(err);
   }
 }
+
+/* TEMPORARY DEMO — remove before going live:
+   plays the Elon ripple once, 10 s after the page loads */
+setTimeout(() => {
+  const dot = $('muskDot');
+  dot.classList.add('lit');
+  clearTimeout(muskTimer);
+  muskTimer = setTimeout(() => dot.classList.remove('lit'), 10000);
+}, 10000);
 
 buildGlasses();
 buildPole();
