@@ -57,7 +57,9 @@ PRES_DEFAULTS = {
     "source_interval_s": {"pegel": 60, "rain": 180, "nestle": 30, "trains": 48,
                           "traffic": 30, "ksta": 600, "musk": 15},
     "consult_min_min": 1.0, "consult_min_max": 1.25,
-    "budget_ml": 1500,
+    "budget_range_ml": [1350, 1650],       # pro Show neu gewürfelt, ganze ml (§12.2)
+    "show_minutes": 15,                    # Showende = erster Tick + show_minutes
+    "finale_window_s": 120,                # Rest-Budget wird garantiert ausgepumpt (§12.6)
     "forced_yhtdn": 2, "forced_first_min": 1.0, "forced_last_min": 13.0,
     "forced_gap_min": 2.0,
 }
@@ -546,11 +548,16 @@ def main():
         i["traffic_category"] = values["traffic"]["category"]
         state["duty"] = duty_of(i["traffic_category"])
 
-    # ---- Budget (Regel 1) — im Präsentationsmodus fix (§12.2) ----
-    if pres and state["budget_ml"] != int(pres["budget_ml"]):
-        state["budget_ml"] = int(pres["budget_ml"])
+    # ---- Budget (Regel 1) — im Präsentationsmodus gewürfelt, pro Show fix (§12.2) ----
+    if pres:
+        target = state.get("pres_budget_target")
+        if not target:
+            lo, hi = pres.get("budget_range_ml", [1350, 1650])
+            target = int(random.uniform(lo, hi))   # weirdly precise, z. B. 1473 ml
+            state["pres_budget_target"] = target
+            log("pres_budget", budget_ml=target)
+        state["budget_ml"] = target
         state["budget_locked"] = True
-        log("pres_budget", budget_ml=state["budget_ml"])
     elif not state["budget_locked"] and i["pegel_cm"] is not None and i["rain24_mm"] is not None:
         state["budget_ml"] = budget_ml_of(i["pegel_cm"], i["rain24_mm"])
         state["budget_locked"] = True
@@ -572,6 +579,39 @@ def main():
                 state["nestle_ref"] = price
                 log("nestle_trigger", delta_pct=round(delta, 3),
                     duration_s=state["shot_duration_s"])
+
+    # ---- Finale-Garantie (§12.6): Rest-Budget wird in den letzten 2 Minuten ausgepumpt ----
+    if pres and not state.get("pres_finale_done"):
+        if not state.get("pres_started_at"):
+            state["pres_started_at"] = now.isoformat(timespec="seconds")
+        t0 = datetime.fromisoformat(state["pres_started_at"])
+        show_end = t0 + timedelta_min(float(pres.get("show_minutes", 15)))
+        remaining = state["budget_ml"] - state["consumed_ml"]
+        if now >= show_end - timedelta_min(int(pres.get("finale_window_s", 120)) / 60.0) \
+                and remaining > 0:
+            duty = state["duty"]
+            duty_pct = round(duty * 100)
+            for _ in range(8):        # Sicherheitskappe; real 1–3 Shots
+                rem = state["budget_ml"] - state["consumed_ml"]
+                if rem <= 0:
+                    break
+                # ms = ml·1000/(20·duty); Cap 10 000 ms = harte Schiene §11.2
+                ms = int(clamp(rem * 50.0 / max(0.2, duty), SHOT_MIN_MS, SHOT_MAX_MS))
+                if demo or fire_pump(ms, duty_pct):
+                    dur = ms / 1000.0
+                    ml = est_ml(dur, duty)
+                    state["consumed_ml"] += ml
+                    state["last_shot"] = {"trigger": "pres-finale", "duration_s": dur,
+                                          "duty": duty, "ml": ml,
+                                          "at": now.isoformat(timespec="seconds")}
+                    log("shot", trigger="pres-finale", duration_s=dur, duty=duty, ml=ml,
+                        consumed_ml=state["consumed_ml"], source="finale")
+                else:
+                    log("shot_skipped_pump_busy", trigger="pres-finale")
+                    break
+            state["pres_finale_done"] = True
+            log("pres_finale_complete", consumed_ml=state["consumed_ml"],
+                budget_ml=state["budget_ml"])
 
     # ---- YHTDN (Regel 2) — zuerst die geplanten Präsentations-Beats (§12.3) ----
     yhtdn_sources = []

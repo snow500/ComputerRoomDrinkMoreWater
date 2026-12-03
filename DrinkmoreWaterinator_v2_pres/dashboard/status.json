@@ -1,68 +1,68 @@
 {
- "now": "2026-12-02T15:06:55",
- "day": "2026-12-02",
+ "now": "2026-12-03T10:46:17",
+ "day": "2026-12-03",
  "demo": false,
  "mode": "agent",
- "budget_ml": 1500,
- "consumed_ml": 160,
- "remaining_ml": 1340,
- "progress_pct": 10.7,
- "exhausted": false,
+ "budget_ml": 218,
+ "consumed_ml": 218,
+ "remaining_ml": 0,
+ "progress_pct": 100.0,
+ "exhausted": true,
  "insult_active": false,
  "insult_text": "",
- "yhtdn_count": 2,
+ "yhtdn_count": 0,
  "next_shot_in_s": 0,
  "interval_min": 10,
  "shot_duration_s": 0.5,
  "duty_pct": 100,
  "inputs": {
-  "pegel_cm": 190.0,
-  "rain24_mm": 6.9,
-  "temp_c": 1.6,
+  "pegel_cm": 180.0,
+  "rain24_mm": 0.0,
+  "temp_c": -7.4,
   "place": "The Middle of Nowhere",
-  "nestle_price": 87.02,
-  "nestle_delta_pct": 0.023,
-  "delayed_arrivals": 14,
+  "nestle_price": 87.66,
+  "nestle_delta_pct": 0.0,
+  "delayed_arrivals": 15,
   "traffic_category": "free"
  },
  "pump": {
   "running": false
  },
  "last_shot": {
-  "trigger": "you-have-to-drink-now",
-  "duration_s": 4.0,
+  "trigger": "pres-finale",
+  "duration_s": 0.9,
   "duty": 1.0,
-  "ml": 80,
-  "at": "2026-12-02T15:04:59"
+  "ml": 18,
+  "at": "2026-12-03T10:45:51"
  },
  "color": {
   "name": "blue",
   "hex": "#3478f6"
  },
  "intake": {
-  "microplastic_particles": 562,
-  "calcium_mg": 18.8,
-  "sodium_mg": 2.17,
-  "fluoride_mg": 0.117,
-  "chlorine_mg": 0.285,
-  "urine_traces_ppm": 0.047,
-  "cocaine_ug": 3.9
+  "microplastic_particles": 773,
+  "calcium_mg": 25.9,
+  "sodium_mg": 2.93,
+  "fluoride_mg": 0.215,
+  "chlorine_mg": 0.419,
+  "urine_traces_ppm": 0.072,
+  "cocaine_ug": 4.7
  },
  "collectors": {
   "pegel": {
-   "last_poll": "2026-12-02T15:06:14",
+   "last_poll": "2026-12-03T10:45:18",
    "value": {
-    "level_cm": 190.0,
+    "level_cm": 180.0,
     "source": "infranode"
    },
    "error": null,
    "synthetic": false
   },
   "rain": {
-   "last_poll": "2026-12-02T15:06:14",
+   "last_poll": "2026-12-03T10:45:18",
    "value": {
-    "rain24_mm": 6.9,
-    "temp_c": 1.6,
+    "rain24_mm": 0.0,
+    "temp_c": -7.4,
     "place": "The Middle of Nowhere",
     "source": "live"
    },
@@ -70,25 +70,25 @@
    "synthetic": false
   },
   "nestle": {
-   "last_poll": "2026-12-02T15:06:55",
+   "last_poll": "2026-12-03T10:45:51",
    "value": {
-    "price": 87.02,
+    "price": 87.66,
     "source": "google-finance"
    },
    "error": null,
    "synthetic": false
   },
   "trains": {
-   "last_poll": "2026-12-02T15:06:14",
+   "last_poll": "2026-12-03T10:46:17",
    "value": {
-    "delayed_arrivals": 14,
+    "delayed_arrivals": 15,
     "source": "open-boards"
    },
    "error": null,
    "synthetic": false
   },
   "traffic": {
-   "last_poll": "2026-12-02T15:06:55",
+   "last_poll": "2026-12-03T10:45:51",
    "value": {
     "category": "free",
     "ratio": 1.0,
@@ -99,11 +99,11 @@
    "synthetic": false
   },
   "ksta": {
-   "last_poll": "2026-12-02T15:02:51",
+   "last_poll": "2026-12-03T10:45:18",
    "value": {
     "hit": false,
     "new": 0,
-    "checked": 1335,
+    "checked": 1356,
     "note": "initial: alle als gesehen markiert",
     "source": "fulltext.rss"
    },
@@ -111,7 +111,7 @@
    "synthetic": false
   },
   "musk": {
-   "last_poll": "2026-12-02T15:06:55",
+   "last_poll": "2026-12-03T10:46:17",
    "value": {
     "enabled": true,
     "trigger": false,
@@ -125,12 +125,8 @@
  },
  "agent": {
   "available": true,
-  "next_consult_in_s": 22.9,
-  "next_consult_at": "2026-12-02T15:07:18",
-  "last_decision": {
-   "action": "wait",
-   "text": "Rehearsal pause. The water needs grounding. We begin again in a minute.",
-   "at": "2026-12-02T15:06:18"
-  }
+  "next_consult_in_s": 0.0,
+  "next_consult_at": null,
+  "last_decision": null
  }
 }

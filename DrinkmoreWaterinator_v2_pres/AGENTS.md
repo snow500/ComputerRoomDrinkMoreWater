@@ -340,7 +340,9 @@ nestle 30 s, trains 48 s, traffic 30 s, musk jeder Tick · **ksta 600 s** — de
 Archiv-Feed (6,8 MB) wird vom Server bei Häufung gedrosselt (~11 KB/s gemessen), daher
 mit **45-s-Gesamt-Budget** (`http_stream`): Überschreitung → Quelle skippen statt Tick
 aufhängen · **Konsultation alle 1,0–1,25 min** (≈ 12–15 Entscheidungen in 15 Min) ·
-**Budget fix 1 500 ml** (Log-Event `pres_budget` statt Regel-1-Fixierung).
+**Budget pro Show neu gewürfelt aus 1 350–1 650 ml**, ganze ml — bewusst „weirdly
+precise" (z. B. 1 473; Beschluss Till 03.12.2026), Log-Event `pres_budget` statt
+Regel-1-Fixierung, pro Show fix, Neuwurf beim Show-Reset.
 
 ### 12.3 Erzwungene YHTDN-Momente (Bühnen-Sicherheit)
 Beim ersten Tick eines Präsentationstags werden **2 Zeitpunkte zwischen Minute 1 und 13**
@@ -348,7 +350,7 @@ gewürfelt (Mindestabstand 2 min; Quelle 1 = KSTA, Quelle 2 = Musk). Beim Erreic
 derselbe YHTDN-Codepfad (4 000 ms Shot, LED-Vorwarnung, Dashboard) — auf dem Dashboard
 nicht von echten Treffern unterscheidbar; das Log schreibt daneben `forced_yhtdn`.
 Die synthetischen Zufalls-Treffer (§4.6/§4.7) bleiben zusätzlich aktiv.
-**Show-Reset:** `rm data/state.json` vor Showbeginn (würfelt Beats neu, konsumiert 0).
+**Show-Reset:** `rm data/state.json` vor Showbeginn (würfelt Beats **und Budget** neu, konsumiert 0).
 
 ### 12.4 Regieanweisung an den Agenten (Prompt-Nudge, nur Text — Beschluss Till)
 `consult.py` ergänzt den Konsultations-Prompt um: live vor Publikum · 15 Min = 1 Tag ·
@@ -359,3 +361,11 @@ Finale · WAIT-Zeiten 1–3 min. Keine Mechanik-Änderung — die Entscheidung b
 Harte Schienen §11.2 (Shot-Cap 10 000 ms, YHTDN 4 000 ms, FORWARD, kein Serial-Retry) ·
 LED-Vorwarnung 5 s (Firmware, §3) · echte APIs mit pro-Quelle-Fallback ·
 Dashboard-/Log-Vertrag §7 · alle Prints englisch.
+
+### 12.6 Finale-Garantie (Beschluss Till 03.12.2026: Budget am Showende **auf jeden Fall** leer)
+Der erste Tick legt `pres_started_at` fest; Showende = t0 + `show_minutes` (15). In den
+letzten `finale_window_s` (120) pumpt der Code jedes Rest-Budget garantiert aus: Sequenz
+von 10-s-Shots (harte Schiene §11.2) bei aktueller Duty, Trigger `pres-finale`,
+LED-Vorwarnung wie gehabt, Log `pres_finale_complete`; die nächste Konsultation
+kommentiert das Finale. Ist das Budget vorher schon leer, passiert nichts Extra.
+Der Loop sollte daher mindestens bis Minute 13 laufen (vorzeitigem Stop fehlt das Finale).

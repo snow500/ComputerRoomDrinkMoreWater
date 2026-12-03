@@ -29,8 +29,10 @@ import json
 from datetime import datetime
 try:
     s = json.load(open("data/state.json"))
-    n = datetime.fromisoformat(s["next_consult_at"]) if s.get("next_consult_at") else None
-    print(1 if n and not s.get("exhausted") and datetime.now() >= n else 0)
+    n = s.get("next_consult_at")
+    # Frischer State (kein next_consult_at) → sofort konsultieren (Show-Start, §12)
+    due = (n is None or datetime.now() >= datetime.fromisoformat(n)) and not s.get("exhausted")
+    print(1 if due else 0)
 except Exception:
     print(0)
 PY
