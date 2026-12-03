@@ -349,15 +349,6 @@ async function tick() {
   }
 }
 
-/* TEMPORARY DEMO — remove before going live:
-   plays the Elon ripple once, 10 s after the page loads */
-setTimeout(() => {
-  const dot = $('muskDot');
-  dot.classList.add('lit');
-  clearTimeout(muskTimer);
-  muskTimer = setTimeout(() => dot.classList.remove('lit'), 10000);
-}, 10000);
-
 buildGlasses();
 buildPole();
 tick();
