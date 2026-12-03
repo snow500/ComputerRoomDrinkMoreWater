@@ -144,8 +144,8 @@ body {
   background: rgba(255, 255, 255, .14);
   box-shadow: 0 8px 28px rgba(0, 30, 60, .22);
   /* fallback for non-Chromium browsers (script replaces it in Chrome) */
-  backdrop-filter: blur(20px) saturate(1.4);
-  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  backdrop-filter: blur(2px) saturate(1.4);
+  -webkit-backdrop-filter: blur(2px) saturate(1.4);
 }
 
 /* widget name: upper left, blue, bolder than the rest */
@@ -155,7 +155,7 @@ body {
   margin: 0 0 6px;
   color: var(--title);
   font-family: var(--font-title);
-  font-weight: 600;                 /* IBM Plex Sans SemiBold */
+  font-weight: 400;                 /* IBM Plex Sans Regular */
   font-size: clamp(13px, 1.25vw, 17px);
   line-height: 1.25;
 }
@@ -316,8 +316,8 @@ body {
 .drop { width: clamp(44px, 4.4vw, 68px); height: clamp(44px, 4.4vw, 68px); fill: var(--blue); stroke: var(--ink); stroke-width: 1; stroke-linejoin: round; overflow: visible; }
 /* bottom row: extra blur (fallback for non-Chromium; Chrome uses GLASS.softBlurBottom) */
 .widget-traffic, .widget-ksta, .widget-rain, .widget-mineral {
-  backdrop-filter: blur(30px) saturate(1.4);
-  -webkit-backdrop-filter: blur(30px) saturate(1.4);
+  backdrop-filter: blur(2px) saturate(1.4);
+  -webkit-backdrop-filter: blur(2px) saturate(1.4);
 }
 
 /* ---------- 10. elon: drop on the water + ripple when he tweets ----------
