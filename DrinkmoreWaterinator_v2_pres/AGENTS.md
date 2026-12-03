@@ -342,13 +342,20 @@ nestle 30 s, trains 48 s, traffic 30 s, musk jeder Tick · **ksta 600 s** — de
 Archiv-Feed (6,8 MB) wird vom Server bei Häufung gedrosselt (~11 KB/s gemessen), daher
 mit **45-s-Gesamt-Budget** (`http_stream`): Überschreitung → Quelle skippen statt Tick
 aufhängen · **Konsultation alle 1,0–1,25 min** (≈ 12–15 Entscheidungen in 15 Min) ·
-**Budget pro Show neu gewürfelt aus 1 350–1 650 ml**, ganze ml — bewusst „weirdly
-precise" (z. B. 1 473; Beschluss Till 03.12.2026), Log-Event `pres_budget` statt
-Regel-1-Fixierung, pro Show fix, Neuwurf beim Show-Reset.
+**Budget pro Show neu gewürfelt aus 1 650–1 950 ml**, ganze ml — bewusst „weirdly
+precise" (z. B. 1 783; Beschluss Till 03.12.2026, Range wegen der 7 Beats + 100-%-Duty
+angehoben), Log-Event `pres_budget` statt
+Regel-1-Fixierung, pro Show fix, Neuwurf beim Show-Reset · **Duty immer 100 %**
+(Beschluss Till 03.12.2026: der Druck ist sonst zu niedrig — die Zoobrücke wird weiter
+angezeigt, steuert aber keinen Duty mehr; gilt auch für Agent-Shots, dort wird die
+Duty-Angabe auf 100 % erzwungen) · **Agent-Begründungen hart auf 20 Wörter gekappt**
+(`cap_words` in collect.py, alle Record-Pfade; der Prompt fordert sie zusätzlich ein).
 
 ### 12.3 Erzwungene YHTDN-Momente (Bühnen-Sicherheit)
-Beim ersten Tick eines Präsentationstags werden **2 Zeitpunkte zwischen Minute 1 und 13**
-gewürfelt (Mindestabstand 2 min; Quelle 1 = KSTA, Quelle 2 = Musk). Beim Erreichen feuert
+Beim ersten Tick eines Präsentationstags werden **7 Zeitpunkte zwischen Minute 1 und 13**
+gewürfelt — **4× KSTA + 3× Musk**, Reihenfolge zufällig, Mindestabstand 1 min
+(Beschluss Till 03.12.2026: „es muss mehr passieren"; `forced_ksta`/`forced_musk` in
+`pres_config.json`). Beim Erreichen feuert
 derselbe YHTDN-Codepfad (4 000 ms Shot, LED-Vorwarnung, Dashboard) — der Shot selbst ist
 auf dem Dashboard nicht von echten Treffern unterscheidbar; **sichtbar werden Beats
 trotzdem:** der Musk-Punkt klingelt bei jedem Musk-Quellen-YHTDN inkl. Beats, der
@@ -359,7 +366,8 @@ Die synthetischen Zufalls-Treffer (§4.6/§4.7) bleiben zusätzlich aktiv.
 ### 12.4 Regieanweisung an den Agenten (Prompt-Nudge, nur Text — Beschluss Till)
 `consult.py` ergänzt den Konsultations-Prompt um: live vor Publikum · 15 Min = 1 Tag ·
 Zielbild 8–12 Shots über die Session verteilt · keine langen Streiks · Reserve fürs
-Finale · WAIT-Zeiten 1–3 min. Keine Mechanik-Änderung — die Entscheidung bleibt frei (§11.3).
+Finale · Druck immer 100 % (Verkehr nur Anzeige) · Begründung max. 20 Wörter ·
+WAIT-Zeiten 1–3 min. Keine Mechanik-Änderung — die Entscheidung bleibt frei (§11.3).
 
 ### 12.5 Unverändert
 Harte Schienen §11.2 (Shot-Cap 10 000 ms, YHTDN 4 000 ms, FORWARD, kein Serial-Retry) ·

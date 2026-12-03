@@ -438,7 +438,7 @@ body {
   font-style: italic;
   font-weight: 600;
   font-variation-settings: "SOFT" 100;
-  font-size: clamp(24px, 2.8vw, 46px);
+  font-size: clamp(19px, 2.2vw, 36px);
   line-height: 1.25;
 }
 

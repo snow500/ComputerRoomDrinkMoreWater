@@ -1,35 +1,35 @@
 {
- "now": "2026-12-03T11:32:10",
+ "now": "2026-12-03T12:16:47",
  "day": "2026-12-03",
  "demo": true,
  "mode": "agent",
- "budget_ml": 1499,
- "consumed_ml": 160,
- "remaining_ml": 1339,
- "progress_pct": 10.7,
+ "budget_ml": 1828,
+ "consumed_ml": 80,
+ "remaining_ml": 1748,
+ "progress_pct": 4.4,
  "exhausted": false,
  "insult_active": false,
  "insult_text": "",
- "yhtdn_count": 2,
+ "yhtdn_count": 1,
  "ksta_count": 1,
- "musk_count": 1,
+ "musk_count": 0,
  "last_yhtdn": {
-  "source": "musk",
-  "at": "2026-12-03T11:32:10"
+  "source": "ksta",
+  "at": "2026-12-03T12:16:47"
  },
  "next_shot_in_s": 0,
- "interval_min": 7.67,
+ "interval_min": 8.83,
  "shot_duration_s": 0.5,
  "duty_pct": 100,
  "inputs": {
-  "pegel_cm": 415.6,
-  "rain24_mm": 43.8,
-  "temp_c": -1.4,
-  "place": "Perth, Australia",
-  "nestle_price": 84.92,
+  "pegel_cm": 456.7,
+  "rain24_mm": 43.7,
+  "temp_c": 19.8,
+  "place": "Reykjavik, Iceland",
+  "nestle_price": 84.86,
   "nestle_delta_pct": 0.0,
-  "delayed_arrivals": 8,
-  "traffic_category": "free"
+  "delayed_arrivals": 10,
+  "traffic_category": "gridlock"
  },
  "pump": {
   "running": false
@@ -39,74 +39,75 @@
   "duration_s": 4.0,
   "duty": 1.0,
   "ml": 80,
-  "at": "2026-12-03T11:32:10"
+  "at": "2026-12-03T12:16:47"
  },
  "color": {
-  "name": "blue",
-  "hex": "#3478f6"
+  "name": "green",
+  "hex": "#34c759"
  },
  "intake": {
-  "microplastic_particles": 699,
-  "calcium_mg": 16.6,
-  "sodium_mg": 2.26,
-  "fluoride_mg": 0.112,
-  "chlorine_mg": 0.249,
-  "urine_traces_ppm": 0.041,
-  "cocaine_ug": 3.8
+  "microplastic_particles": 269,
+  "calcium_mg": 10.3,
+  "sodium_mg": 1.22,
+  "fluoride_mg": 0.07,
+  "chlorine_mg": 0.104,
+  "urine_traces_ppm": 0.026,
+  "cocaine_ug": 1.8
  },
  "collectors": {
   "pegel": {
-   "last_poll": "2026-12-03T11:32:10",
+   "last_poll": "2026-12-03T12:16:47",
    "value": {
-    "level_cm": 415.6,
+    "level_cm": 456.7,
     "source": "demo"
    },
    "error": null,
    "synthetic": false
   },
   "rain": {
-   "last_poll": "2026-12-03T11:32:10",
+   "last_poll": "2026-12-03T12:16:47",
    "value": {
-    "rain24_mm": 43.8,
-    "temp_c": -1.4,
-    "place": "Perth, Australia",
+    "rain24_mm": 43.7,
+    "temp_c": 19.8,
+    "place": "Reykjavik, Iceland",
     "source": "demo"
    },
    "error": null,
    "synthetic": false
   },
   "nestle": {
-   "last_poll": "2026-12-03T11:32:10",
+   "last_poll": "2026-12-03T12:16:47",
    "value": {
-    "price": 84.92,
+    "price": 84.86,
     "source": "demo"
    },
    "error": null,
    "synthetic": false
   },
   "trains": {
-   "last_poll": "2026-12-03T11:32:10",
+   "last_poll": "2026-12-03T12:16:47",
    "value": {
-    "delayed_arrivals": 8,
+    "delayed_arrivals": 10,
     "source": "demo"
    },
    "error": null,
    "synthetic": false
   },
   "traffic": {
-   "last_poll": "2026-12-03T11:32:10",
+   "last_poll": "2026-12-03T12:16:47",
    "value": {
-    "category": "free",
+    "category": "gridlock",
     "source": "demo"
    },
    "error": null,
    "synthetic": false
   },
   "ksta": {
-   "last_poll": "2026-12-03T11:32:10",
+   "last_poll": "2026-12-03T12:16:47",
    "value": {
-    "hit": false,
+    "hit": true,
     "checked": 3,
+    "hit_article": "Demo article about the Rhine water level",
     "new": 3,
     "source": "demo"
    },
@@ -114,7 +115,7 @@
    "synthetic": false
   },
   "musk": {
-   "last_poll": "2026-12-03T11:32:10",
+   "last_poll": "2026-12-03T12:16:47",
    "value": {
     "enabled": true,
     "trigger": false,

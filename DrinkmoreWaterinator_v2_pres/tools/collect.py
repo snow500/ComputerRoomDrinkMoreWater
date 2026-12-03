@@ -57,11 +57,12 @@ PRES_DEFAULTS = {
     "source_interval_s": {"pegel": 60, "rain": 180, "nestle": 30, "trains": 48,
                           "traffic": 30, "ksta": 600, "musk": 15},
     "consult_min_min": 1.0, "consult_min_max": 1.25,
-    "budget_range_ml": [1350, 1650],       # pro Show neu gewürfelt, ganze ml (§12.2)
+    "budget_range_ml": [1650, 1950],       # pro Show neu gewürfelt, ganze ml (§12.2)
     "show_minutes": 15,                    # Showende = erster Tick + show_minutes
     "finale_window_s": 120,                # Rest-Budget wird garantiert ausgepumpt (§12.6)
-    "forced_yhtdn": 2, "forced_first_min": 1.0, "forced_last_min": 13.0,
-    "forced_gap_min": 2.0,
+    "forced_ksta": 4, "forced_musk": 3,    # erzwungene Beats (Beschluss Till 03.12.)
+    "forced_first_min": 1.0, "forced_last_min": 13.0,
+    "forced_gap_min": 1.0,
 }
 
 
@@ -82,20 +83,24 @@ def pres_config():
 
 def plan_beats(cfg, now):
     """§12.3: erzwungene YHTDN-Zeitpunkte würfeln (Minute 1–13, Abstand ≥ forced_gap_min).
-    Quelle 1 = KSTA, Quelle 2 = Musk. Absolut geplant, damit State-Neustarts weiterlaufen."""
+    forced_ksta KSTA-Beats + forced_musk Musk-Beats, Reihenfolge zufällig. Absolut geplant,
+    damit State-Neustarts weiterlaufen."""
     lo = cfg.get("forced_first_min", 1.0) * 60
     hi = cfg.get("forced_last_min", 13.0) * 60
-    gap = cfg.get("forced_gap_min", 2.0) * 60
-    n = max(0, int(cfg.get("forced_yhtdn", 2)))
+    gap = cfg.get("forced_gap_min", 1.0) * 60
+    n_ksta = max(0, int(cfg.get("forced_ksta", 4)))
+    n_musk = max(0, int(cfg.get("forced_musk", 3)))
+    n = n_ksta + n_musk
+    sources = ["ksta"] * n_ksta + ["musk"] * n_musk
+    random.shuffle(sources)
     times = []
-    for _ in range(200):
+    for _ in range(300):
         cand = sorted(random.uniform(lo, hi) for _ in range(n))
         if all(b - a >= gap for a, b in zip(cand, cand[1:])):
             times = cand
             break
     if not times:  # Fallback: gleichmäßig verteilt
         times = [lo + (hi - lo) * (i + 1) / (n + 1) for i in range(n)]
-    sources = (["ksta", "musk"] * ((n // 2) + 1))[:n]
     return [{"at": (now + timedelta_min(t / 60.0)).isoformat(timespec="seconds"),
              "source": sources[i], "fired": False} for i, t in enumerate(times)]
 DEMO_PLACES = [("Kyoto, Japan", 35.01, 135.77), ("Reykjavik, Iceland", 64.14, -21.94),
@@ -547,6 +552,9 @@ def main():
         state["interval_min"] = interval_min_of(i["delayed_arrivals"])
     if values["traffic"]:
         i["traffic_category"] = values["traffic"]["category"]
+    if pres:
+        state["duty"] = 1.0    # §12.2: Präsentation schießt immer 100 % (Beschluss Till 03.12.)
+    elif values["traffic"]:
         state["duty"] = duty_of(i["traffic_category"])
 
     # ---- Budget (Regel 1) — im Präsentationsmodus gewürfelt, pro Show fix (§12.2) ----
@@ -795,6 +803,12 @@ def finish_collect(demo, now, state, collectors, values):
     print(json.dumps(snapshot, ensure_ascii=False))
 
 
+def cap_words(text, n=20):
+    """Agent-Begründungen hart auf n Wörter kappen (Beschluss Till 03.12.2026)."""
+    words = text.split()
+    return " ".join(words[:n]) + ("…" if len(words) > n else "")
+
+
 def record_shot(demo, parts):
     """§11.3: --record-shot <ms> <duty%> <trigger> [--next-consult-min N] [reason...] —
     Agent-Shot, geclampt; plant selbst die nächste Konsultation (default: Bahn-Intervall)."""
@@ -816,7 +830,10 @@ def record_shot(demo, parts):
     state = load_state()
     ms = int(clamp(ms, SHOT_MIN_MS, SHOT_MAX_MS))            # harte Schiene §11.2
     duty_pct = clamp(duty_pct, DUTY_MIN_PCT, DUTY_MAX_PCT)   # harte Schiene §11.2
+    if pres_config():
+        duty_pct = 100.0         # §12.2: Präsentationsmodus schießt immer voll (Till 03.12.)
     duty = duty_pct / 100.0
+    reason = cap_words(reason)
     if state["day"] != str(now.date()):
         state.update(day=str(now.date()), consumed_ml=0, exhausted=False, budget_locked=False)
     if next_min is None:
@@ -856,6 +873,7 @@ def record_shot(demo, parts):
 def record_decision(demo, parts, next_consult_min):
     """§11.3: --record-decision [reason...] [--next-consult-min N] — nichts fließt."""
     reason = " ".join(parts).strip() or "-"
+    reason = cap_words(reason)
     now = datetime.now()
     state = load_state()
     minutes = next_consult_min

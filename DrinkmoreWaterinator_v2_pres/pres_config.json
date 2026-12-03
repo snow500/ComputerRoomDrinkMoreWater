@@ -11,11 +11,12 @@
  },
  "consult_min_min": 1.0,
  "consult_min_max": 1.25,
- "budget_range_ml": [1350, 1650],
+ "budget_range_ml": [1650, 1950],
  "show_minutes": 15,
  "finale_window_s": 120,
- "forced_yhtdn": 2,
+ "forced_ksta": 4,
+ "forced_musk": 3,
  "forced_first_min": 1.0,
  "forced_last_min": 13.0,
- "forced_gap_min": 2.0
+ "forced_gap_min": 1.0
 }
